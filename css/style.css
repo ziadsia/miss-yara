@@ -1,21 +1,21 @@
 :root {
-  --bg: #f4f7fb;
+  --bg: #f8fafc;
   --surface: #ffffff;
-  --surface-alt: #f8fafc;
+  --surface-alt: #f1f5f9;
   --text: #0f172a;
   --muted: #64748b;
-  --primary: #1d4ed8;
-  --primary-hover: #1e40af;
-  --primary-soft: #eff6ff;
-  --success: #15803d;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-soft: #dbeafe;
+  --success: #16a34a;
   --success-soft: #dcfce7;
-  --danger: #b91c1c;
+  --danger: #dc2626;
   --danger-soft: #fee2e2;
-  --warning: #b45309;
+  --warning: #d97706;
   --warning-soft: #fef3c7;
   --border: #e2e8f0;
-  --radius: 14px;
-  --shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+  --radius: 12px;
+  --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
 }
 
 * {
@@ -25,10 +25,10 @@
 }
 
 body {
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", Tahoma, sans-serif;
   background-color: var(--bg);
   color: var(--text);
-  line-height: 1.65;
+  line-height: 1.6;
   min-height: 100vh;
 }
 
@@ -68,18 +68,18 @@ a {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-weight: 800;
-  font-size: 1.15rem;
-  color: var(--primary);
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--text);
 }
 
 .brand-badge {
   background: var(--primary-soft);
   color: var(--primary);
-  padding: 4px 10px;
+  padding: 3px 10px;
   border-radius: 999px;
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .nav-actions {
@@ -89,104 +89,108 @@ a {
   flex-wrap: wrap;
 }
 
-/* Auth Layout */
+/* Auth Layout (كلاسيكي ومتوازن كالنموذج الأول) */
 .auth-wrapper {
-  min-height: calc(100vh - 70px);
+  min-height: calc(100vh - 64px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px 16px;
+  padding: 28px 16px;
 }
 
 .auth-card {
   width: 100%;
-  max-width: 440px;
+  max-width: 430px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  padding: 28px 24px;
+  padding: 24px;
 }
 
 .auth-header {
   text-align: center;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
 .auth-header h1 {
-  font-size: 1.45rem;
-  margin-bottom: 6px;
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin-bottom: 4px;
 }
 
 .auth-header p {
   color: var(--muted);
-  font-size: 0.92rem;
+  font-size: 0.88rem;
 }
 
 .auth-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  gap: 6px;
   background: var(--surface-alt);
   padding: 4px;
   border-radius: 10px;
-  border: 1px solid var(--border);
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
 .auth-tab {
   border: none;
   background: transparent;
-  padding: 9px;
+  padding: 8px 10px;
   border-radius: 8px;
-  font-weight: 700;
+  font-weight: 600;
+  font-size: 0.88rem;
   cursor: pointer;
   color: var(--muted);
-  transition: 0.2s;
+  transition: all 0.15s ease;
 }
 
 .auth-tab.active {
   background: var(--surface);
-  color: var(--primary);
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
 }
 
 /* Forms & Inputs */
 .form-group {
-  margin-bottom: 14px;
+  margin-bottom: 13px;
 }
 
 .form-group label {
   display: block;
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   font-weight: 600;
-  margin-bottom: 6px;
+  margin-bottom: 5px;
+  color: var(--text);
 }
 
 .form-control {
   width: 100%;
-  padding: 10px 12px;
+  padding: 9px 12px;
   border: 1px solid var(--border);
-  border-radius: 10px;
-  font-size: 0.95rem;
+  border-radius: 8px;
+  font-size: 0.92rem;
   background: var(--surface);
   color: var(--text);
-  transition: border-color 0.2s;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .form-control:focus {
   outline: none;
   border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 
 .phone-input {
   direction: ltr;
   text-align: left;
-  font-family: monospace;
-  font-size: 1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.95rem;
 }
 
 .help-text {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--muted);
   margin-top: 4px;
 }
@@ -197,13 +201,13 @@ a {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 10px 16px;
-  border-radius: 10px;
+  padding: 9px 15px;
+  border-radius: 8px;
   border: 1px solid transparent;
-  font-weight: 700;
-  font-size: 0.92rem;
+  font-weight: 600;
+  font-size: 0.9rem;
   cursor: pointer;
-  transition: 0.2s;
+  transition: all 0.15s ease;
 }
 
 .btn-block {
@@ -212,7 +216,7 @@ a {
 
 .btn-primary {
   background: var(--primary);
-  color: #fff;
+  color: #ffffff;
 }
 
 .btn-primary:hover {
@@ -231,26 +235,34 @@ a {
 
 .btn-success {
   background: var(--success);
-  color: #fff;
+  color: #ffffff;
+}
+
+.btn-success:hover {
+  filter: brightness(0.95);
 }
 
 .btn-danger {
   background: var(--danger);
-  color: #fff;
+  color: #ffffff;
+}
+
+.btn-danger:hover {
+  filter: brightness(0.95);
 }
 
 .btn-sm {
-  padding: 6px 11px;
+  padding: 6px 10px;
   font-size: 0.82rem;
-  border-radius: 8px;
+  border-radius: 7px;
 }
 
 /* Alerts */
 .alert {
-  padding: 11px 14px;
-  border-radius: 10px;
-  font-size: 0.9rem;
-  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 0.86rem;
+  margin-bottom: 13px;
   display: none;
 }
 
@@ -275,24 +287,24 @@ a {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 20px;
+  padding: 18px;
   box-shadow: var(--shadow);
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
 .grid-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
 }
 
 .subject-chip {
   display: inline-block;
   background: var(--primary-soft);
   color: var(--primary);
-  font-size: 0.78rem;
-  font-weight: 700;
-  padding: 3px 10px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 2px 9px;
   border-radius: 999px;
   margin-bottom: 8px;
 }
@@ -304,11 +316,11 @@ a {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
 }
 
 th, td {
-  padding: 11px 12px;
+  padding: 10px 12px;
   border-bottom: 1px solid var(--border);
   text-align: right;
 }
@@ -320,10 +332,10 @@ th {
 
 .badge {
   display: inline-block;
-  padding: 2px 9px;
+  padding: 2px 8px;
   border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: 0.76rem;
+  font-weight: 600;
 }
 
 .badge-success {
