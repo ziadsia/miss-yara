@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>أداء الامتحان - المنصة التعليمية</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/exam.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <div class="brand">
+        <span>منصة التفوق التعليمية</span>
+        <span class="brand-badge">قاعة الامتحان</span>
+      </div>
+      <div class="nav-actions">
+        <a href="dashboard.html" class="btn btn-outline btn-sm">العودة للوحة الطالب</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div class="card">
+      <div class="exam-header-bar">
+        <div>
+          <span id="examSubjectBadge" class="subject-chip"></span>
+          <h1 id="examTitle" style="font-size: 1.3rem;"></h1>
+        </div>
+        <div id="examTimer" class="timer-box">00:00</div>
+      </div>
+    </div>
+
+    <div id="examQuestionsContainer" class="card"></div>
+
+    <div id="examSubmitBar" class="card" style="text-align: center;">
+      <button type="button" class="btn btn-success" onclick="submitExam(false)">
+        تسليم الامتحان وعرض النتيجة
+      </button>
+    </div>
+
+    <div id="examResultCard" class="card" style="display: none;"></div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/exams.js"></script>
+</body>
+</html>
