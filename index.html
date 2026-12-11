@@ -6,7 +6,6 @@
   <title>منصة التفوق التعليمية - فيديوهات وامتحانات</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     body {
       font-family: "Cairo", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
@@ -179,7 +178,6 @@
         adminTab: 'manage',
         resultsSubjectFilter: 'all',
         draftQuestions: [],
-        pdfStatusText: '',
         studentSearchQuery: '',
         studentStatusFilter: 'all',
         selectedStudentIdForDrawer: null,
@@ -666,98 +664,6 @@
         this.render();
       },
 
-      async extractTextFromPDF(file) {
-        if (!window.pdfjsLib) {
-          throw new Error('PDF.js not loaded');
-        }
-        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
-          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-
-        const buffer = await file.arrayBuffer();
-        const pdf = await window.pdfjsLib.getDocument({ data: buffer }).promise;
-        let fullText = '';
-
-        for (let i = 1; i <= pdf.numPages; i++) {
-          const page = await pdf.getPage(i);
-          const content = await page.getTextContent();
-          const pageText = content.items.map((item) => item.str).join(' ');
-          fullText += pageText + '\n';
-        }
-        return fullText.replace(/\s+/g, ' ').trim();
-      },
-
-      async generateQuestionsFromPDF() {
-        const fileInput = document.getElementById('pdfExamFile');
-        const count = Math.max(1, Math.min(30, Number(document.getElementById('pdfQuestionCount')?.value) || 5));
-        const file = fileInput?.files?.[0];
-
-        if (!file) {
-          Utils.toast('اختر ملف PDF أولاً', 'warning');
-          return;
-        }
-
-        try {
-          this.state.pdfStatusText = 'جاري قراءة صفحات ملف PDF...';
-          this.render();
-
-          const text = await this.extractTextFromPDF(file);
-          if (!text || text.length < 30) {
-            this.state.pdfStatusText = 'لم يتم العثور على نص واضح داخل الـ PDF (قد يكون صوراً ممسوحة ضوئياً).';
-            this.render();
-            Utils.toast('تعذر استخراج نص كافٍ من ملف PDF', 'warning');
-            return;
-          }
-
-          const sentences = text
-            .split(/[.؟!؛\n]+/)
-            .map((s) => s.trim())
-            .filter((s) => s.length >= 25 && s.length <= 180);
-
-          if (sentences.length === 0) {
-            this.state.pdfStatusText = 'النص المستخرج قصير جداً لتوليد أسئلة.';
-            this.render();
-            Utils.toast('النص المستخرج قصير جداً', 'warning');
-            return;
-          }
-
-          const generated = [];
-          for (let i = 0; i < Math.min(count, sentences.length); i++) {
-            const target = sentences[i];
-            const words = target.split(/\s+/).filter((w) => w.length > 2);
-            const keyWord = words[Math.floor(words.length / 2)] || words[0] || 'المصطلح';
-            const maskedQuestion = target.replace(keyWord, '_______');
-
-            const distractorsPool = sentences
-              .filter((_, idx) => idx !== i)
-              .map((s) => s.split(/\s+/).find((w) => w.length > 2 && w !== keyWord))
-              .filter(Boolean);
-
-            const options = [
-              keyWord,
-              distractorsPool[0] || 'اختيار بديل أ',
-              distractorsPool[1] || 'اختيار بديل ب',
-              distractorsPool[2] || 'اختيار بديل ج'
-            ];
-
-            generated.push({
-              q: `أكمل العبارة التالية حسب المنهج: ${maskedQuestion}`,
-              options,
-              correctIndex: 0
-            });
-          }
-
-          this.state.draftQuestions = generated;
-          this.state.pdfStatusText = `تم توليد ${generated.length} أسئلة مبدئية — راجعها وعدّل ما يلزم قبل النشر.`;
-          this.render();
-          Utils.toast(`تم توليد ${generated.length} أسئلة من ملف PDF`, 'success');
-        } catch (err) {
-          console.error(err);
-          this.state.pdfStatusText = 'حدث خطأ أثناء قراءة ملف PDF.';
-          this.render();
-          Utils.toast('حدث خطأ أثناء معالجة ملف PDF', 'error');
-        }
-      },
-
       saveExam(e) {
         e.preventDefault();
         const title = (document.getElementById('examTitle')?.value || '').trim();
@@ -792,7 +698,6 @@
         });
         this.saveToStorage();
         this.state.draftQuestions = [{ q: '', options: ['', '', '', ''], correctIndex: 0 }];
-        this.state.pdfStatusText = '';
         Utils.toast('تم نشر الامتحان بنجاح', 'success');
         this.state.adminTab = 'manage';
         this.render();
@@ -1519,27 +1424,6 @@
                   <div>
                     <label for="examDesc" class="block text-xs font-bold text-slate-700 mb-1">وصف الامتحان</label>
                     <input type="text" id="examDesc" placeholder="وصف مختصر للنموذج" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm" />
-                  </div>
-
-                  <!-- توليد أسئلة تلقائياً من ملف PDF -->
-                  <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                      <span class="text-xs font-extrabold text-indigo-900">توليد أسئلة تلقائياً من ملف PDF</span>
-                      <div class="flex items-center gap-2">
-                        <label for="pdfQuestionCount" class="text-[11px] font-bold text-indigo-800">عدد الأسئلة:</label>
-                        <input type="number" id="pdfQuestionCount" value="5" min="1" max="30"
-                          class="w-16 px-2 py-1 bg-white border border-indigo-200 rounded-lg text-xs font-bold text-center" />
-                      </div>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-3">
-                      <input type="file" id="pdfExamFile" accept="application/pdf"
-                        class="text-xs text-slate-700 file:ml-3 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700" />
-                      <button type="button" onclick="app.generateQuestionsFromPDF()"
-                        class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition">
-                        استخراج وتوليد الأسئلة
-                      </button>
-                    </div>
-                    ${app.state.pdfStatusText ? `<p class="text-[11px] text-indigo-800 font-semibold">${Utils.escape(app.state.pdfStatusText)}</p>` : ''}
                   </div>
 
                   <div class="space-y-4">
