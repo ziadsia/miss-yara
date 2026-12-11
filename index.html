@@ -118,10 +118,10 @@
         return '';
       },
 
-      isDirectVideoFile(url) {
+      isLikelyDirectMedia(url) {
         if (!url) return false;
-        const clean = String(url).split('?')[0].split('#')[0].toLowerCase();
-        return /\.(mp4|webm|ogg|ogv|mov|m4v)$/.test(clean);
+        const decoded = decodeURIComponent(String(url)).toLowerCase();
+        return /\.(mp4|webm|ogg|ogv|mov|m4v|m3u8)(\?|#|$)/.test(decoded);
       },
 
       getVideoThumbnail(video) {
@@ -188,6 +188,7 @@
         selectedSubject: 'all',
         studentTab: 'videos',
         activeVideoId: null,
+        videoFallbackToIframe: false,
         activeExamId: null,
         examState: {
           answers: {},
@@ -202,6 +203,9 @@
         adminTab: 'manage',
         resultsSubjectFilter: 'all',
         draftQuestions: [],
+        editingVideoId: null,
+        editingExamId: null,
+        editExamQuestions: [],
         studentSearchQuery: '',
         studentStatusFilter: 'all',
         selectedStudentIdForDrawer: null,
@@ -361,11 +365,21 @@
 
       navigate(view, params = {}) {
         if (view !== 'exam') this.clearExamTimer();
-        if (params.videoId) this.state.activeVideoId = params.videoId;
+        if (params.videoId) {
+          this.state.activeVideoId = params.videoId;
+          this.state.videoFallbackToIframe = false;
+        }
         if (params.examId) this.state.activeExamId = params.examId;
         this.state.currentView = view;
         this.render();
         window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+
+      triggerVideoFallback() {
+        if (!this.state.videoFallbackToIframe) {
+          this.state.videoFallbackToIframe = true;
+          this.render();
+        }
       },
 
       setAuthMode(mode) {
@@ -654,9 +668,52 @@
         this.render();
       },
 
+      startEditVideo(videoId) {
+        this.state.editingVideoId = videoId;
+        this.state.editingExamId = null;
+        this.render();
+      },
+
+      cancelEditVideo() {
+        this.state.editingVideoId = null;
+        this.render();
+      },
+
+      saveEditedVideo(e, videoId) {
+        e.preventDefault();
+        const title = (document.getElementById(`editVidTitle_${videoId}`)?.value || '').trim();
+        const subjectId = document.getElementById(`editVidSubject_${videoId}`)?.value || 'arabic';
+        const category = document.getElementById(`editVidCategory_${videoId}`)?.value || 'مراجعة نهائية';
+        const rawUrl = (document.getElementById(`editVidUrl_${videoId}`)?.value || '').trim();
+        const description = (document.getElementById(`editVidDesc_${videoId}`)?.value || '').trim();
+
+        if (!Utils.isValidVideoUrl(rawUrl)) {
+          Utils.toast('يرجى إدخال رابط فيديو صحيح يبدأ بـ http:// أو https://', 'error');
+          return;
+        }
+
+        const idx = this.state.videos.findIndex((v) => v.id === videoId);
+        if (idx === -1) return;
+
+        this.state.videos[idx] = {
+          ...this.state.videos[idx],
+          title,
+          subjectId,
+          category,
+          videoUrl: rawUrl,
+          youtubeId: Utils.extractYouTubeId(rawUrl),
+          description
+        };
+        this.state.editingVideoId = null;
+        this.saveToStorage();
+        Utils.toast('تم حفظ تعديلات الفيديو', 'success');
+        this.render();
+      },
+
       deleteVideo(videoId) {
         if (!confirm('هل تريد حذف هذا الفيديو؟')) return;
         this.state.videos = this.state.videos.filter((v) => v.id !== videoId);
+        if (this.state.editingVideoId === videoId) this.state.editingVideoId = null;
         this.saveToStorage();
         Utils.toast('تم حذف الفيديو', 'info');
         this.render();
@@ -731,9 +788,107 @@
         this.render();
       },
 
+      startEditExam(examId) {
+        const exam = this.state.exams.find((ex) => ex.id === examId);
+        if (!exam) return;
+        this.state.editingExamId = examId;
+        this.state.editingVideoId = null;
+        this.state.editExamQuestions = exam.questions.map((q) => ({
+          q: q.q || '',
+          options: [...(q.options || ['', '', '', ''])],
+          correctIndex: Number(q.correctIndex) || 0
+        }));
+        if (this.state.editExamQuestions.length === 0) {
+          this.state.editExamQuestions = [{ q: '', options: ['', '', '', ''], correctIndex: 0 }];
+        }
+        this.render();
+      },
+
+      cancelEditExam() {
+        this.state.editingExamId = null;
+        this.state.editExamQuestions = [];
+        this.render();
+      },
+
+      syncEditExamQuestionsFromDOM() {
+        const qEls = document.querySelectorAll('[data-edit-q]');
+        if (!qEls.length) return;
+        this.state.editExamQuestions = Array.from(qEls).map((el) => ({
+          q: el.querySelector('.edit-q-text')?.value || '',
+          options: Array.from(el.querySelectorAll('.edit-opt')).map((i) => i.value || ''),
+          correctIndex: Number(el.querySelector('.edit-correct')?.value) || 0
+        }));
+      },
+
+      addEditExamQuestion() {
+        this.syncEditExamQuestionsFromDOM();
+        this.state.editExamQuestions.push({
+          q: '',
+          options: ['', '', '', ''],
+          correctIndex: 0
+        });
+        this.render();
+      },
+
+      removeEditExamQuestion(index) {
+        this.syncEditExamQuestionsFromDOM();
+        if (this.state.editExamQuestions.length <= 1) {
+          Utils.toast('يجب أن يحتوي الامتحان على سؤال واحد على الأقل', 'warning');
+          return;
+        }
+        this.state.editExamQuestions.splice(index, 1);
+        this.render();
+      },
+
+      saveEditedExam(e, examId) {
+        e.preventDefault();
+        const title = (document.getElementById(`editExamTitle_${examId}`)?.value || '').trim();
+        const subjectId = document.getElementById(`editExamSubject_${examId}`)?.value || 'arabic';
+        const description = (document.getElementById(`editExamDesc_${examId}`)?.value || '').trim();
+        const durationMinutes = Math.max(1, Number(document.getElementById(`editExamDuration_${examId}`)?.value) || 20);
+
+        const qEls = document.querySelectorAll('[data-edit-q]');
+        const questions = [];
+
+        qEls.forEach((el) => {
+          const qText = (el.querySelector('.edit-q-text')?.value || '').trim();
+          const opts = Array.from(el.querySelectorAll('.edit-opt')).map((i) => i.value.trim());
+          const correctIndex = Number(el.querySelector('.edit-correct')?.value) || 0;
+          if (qText && opts.every(Boolean)) {
+            questions.push({ q: qText, options: opts, correctIndex });
+          }
+        });
+
+        if (questions.length === 0) {
+          Utils.toast('يرجى إكمال بيانات سؤال واحد على الأقل مع جميع الاختيارات', 'error');
+          return;
+        }
+
+        const idx = this.state.exams.findIndex((ex) => ex.id === examId);
+        if (idx === -1) return;
+
+        this.state.exams[idx] = {
+          ...this.state.exams[idx],
+          title,
+          subjectId,
+          description,
+          durationMinutes,
+          questions
+        };
+        this.state.editingExamId = null;
+        this.state.editExamQuestions = [];
+        this.saveToStorage();
+        Utils.toast('تم حفظ تعديلات الامتحان', 'success');
+        this.render();
+      },
+
       deleteExam(examId) {
         if (!confirm('هل تريد حذف هذا الامتحان؟')) return;
         this.state.exams = this.state.exams.filter((ex) => ex.id !== examId);
+        if (this.state.editingExamId === examId) {
+          this.state.editingExamId = null;
+          this.state.editExamQuestions = [];
+        }
         this.saveToStorage();
         Utils.toast('تم حذف الامتحان', 'info');
         this.render();
@@ -1106,6 +1261,7 @@
 
           const rawUrl = video.videoUrl || (video.youtubeId ? `https://www.youtube.com/watch?v=${video.youtubeId}` : '');
           const ytId = video.youtubeId || Utils.extractYouTubeId(rawUrl);
+          const useVideoTag = !ytId && !app.state.videoFallbackToIframe && Utils.isLikelyDirectMedia(rawUrl);
 
           let playerHTML = '';
           if (ytId) {
@@ -1114,8 +1270,11 @@
               title="${Utils.escape(video.title)}" frameborder="0"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowfullscreen></iframe>`;
-          } else if (Utils.isDirectVideoFile(rawUrl)) {
-            playerHTML = `<video class="w-full h-full" src="${Utils.escape(rawUrl)}" controls autoplay playsinline></video>`;
+          } else if (useVideoTag) {
+            playerHTML = `<video class="w-full h-full" controls playsinline preload="metadata" onerror="app.triggerVideoFallback()">
+              <source src="${Utils.escape(rawUrl)}" type="video/mp4" />
+              <source src="${Utils.escape(rawUrl)}" />
+            </video>`;
           } else {
             playerHTML = `<iframe class="w-full h-full"
               src="${Utils.escape(rawUrl)}"
@@ -1144,9 +1303,9 @@
                   </div>
                   ${rawUrl ? `
                     <a href="${Utils.escape(rawUrl)}" target="_blank" rel="noopener noreferrer"
-                      class="text-xs font-bold text-indigo-600 hover:text-indigo-800 inline-flex items-center gap-1">
+                      class="px-3 py-1.5 rounded-xl bg-indigo-50 text-xs font-bold text-indigo-600 hover:bg-indigo-100 transition inline-flex items-center gap-1.5">
                       <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                      فتح في نافذة جديدة
+                      فتح الفيديو في نافذة جديدة
                     </a>
                   ` : ''}
                 </div>
@@ -1246,6 +1405,14 @@
             ? students.find((s) => s.id === app.state.selectedStudentIdForDrawer)
             : null;
 
+          const editingVideo = app.state.editingVideoId
+            ? app.state.videos.find((v) => v.id === app.state.editingVideoId)
+            : null;
+
+          const editingExam = app.state.editingExamId
+            ? app.state.exams.find((ex) => ex.id === app.state.editingExamId)
+            : null;
+
           return `
           <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full fade-in">
             <div class="flex flex-wrap gap-2 mb-6 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">
@@ -1276,6 +1443,112 @@
             </div>
 
             ${tab === 'manage' ? `
+              ${editingVideo ? `
+                <div class="mb-6 bg-white rounded-2xl border-2 border-indigo-200 shadow-sm p-6 fade-in">
+                  <div class="flex items-center justify-between gap-2 mb-4">
+                    <h2 class="font-extrabold text-base text-slate-900">تعديل الفيديو: ${Utils.escape(editingVideo.title)}</h2>
+                    <button type="button" onclick="app.cancelEditVideo()" class="text-xs font-bold text-slate-500 hover:text-slate-800">إلغاء</button>
+                  </div>
+                  <form onsubmit="app.saveEditedVideo(event, '${Utils.escape(editingVideo.id)}')" class="space-y-4">
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1">عنوان الفيديو</label>
+                      <input type="text" id="editVidTitle_${Utils.escape(editingVideo.id)}" value="${Utils.escape(editingVideo.title)}" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm" />
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">المادة</label>
+                        <select id="editVidSubject_${Utils.escape(editingVideo.id)}" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold">
+                          ${SUBJECTS.map((s) => `<option value="${s.id}" ${editingVideo.subjectId === s.id ? 'selected' : ''}>${Utils.escape(s.name)}</option>`).join('')}
+                        </select>
+                      </div>
+                      <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">التصنيف</label>
+                        <select id="editVidCategory_${Utils.escape(editingVideo.id)}" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold">
+                          <option value="مراجعة نهائية" ${editingVideo.category === 'مراجعة نهائية' ? 'selected' : ''}>مراجعة نهائية</option>
+                          <option value="حل نماذج" ${editingVideo.category === 'حل نماذج' ? 'selected' : ''}>حل نماذج</option>
+                          <option value="شرح درس" ${editingVideo.category === 'شرح درس' ? 'selected' : ''}>شرح درس</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1">رابط الفيديو</label>
+                      <input type="url" id="editVidUrl_${Utils.escape(editingVideo.id)}" value="${Utils.escape(editingVideo.videoUrl || (editingVideo.youtubeId ? `https://www.youtube.com/watch?v=${editingVideo.youtubeId}` : ''))}" required dir="ltr" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1">وصف مختصر</label>
+                      <textarea id="editVidDesc_${Utils.escape(editingVideo.id)}" rows="2" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm">${Utils.escape(editingVideo.description || '')}</textarea>
+                    </div>
+                    <div class="flex gap-2">
+                      <button type="submit" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs sm:text-sm">حفظ التعديلات</button>
+                      <button type="button" onclick="app.cancelEditVideo()" class="px-4 py-2.5 bg-slate-100 text-slate-700 font-bold rounded-xl text-xs sm:text-sm">إلغاء</button>
+                    </div>
+                  </form>
+                </div>
+              ` : ''}
+
+              ${editingExam ? `
+                <div class="mb-6 bg-white rounded-2xl border-2 border-emerald-200 shadow-sm p-6 fade-in">
+                  <div class="flex items-center justify-between gap-2 mb-4">
+                    <h2 class="font-extrabold text-base text-slate-900">تعديل الامتحان: ${Utils.escape(editingExam.title)}</h2>
+                    <button type="button" onclick="app.cancelEditExam()" class="text-xs font-bold text-slate-500 hover:text-slate-800">إلغاء</button>
+                  </div>
+                  <form onsubmit="app.saveEditedExam(event, '${Utils.escape(editingExam.id)}')" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">عنوان الامتحان</label>
+                        <input type="text" id="editExamTitle_${Utils.escape(editingExam.id)}" value="${Utils.escape(editingExam.title)}" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm" />
+                      </div>
+                      <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">المادة</label>
+                        <select id="editExamSubject_${Utils.escape(editingExam.id)}" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold">
+                          ${SUBJECTS.map((s) => `<option value="${s.id}" ${editingExam.subjectId === s.id ? 'selected' : ''}>${Utils.escape(s.name)}</option>`).join('')}
+                        </select>
+                      </div>
+                      <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">المدة (بالدقائق)</label>
+                        <input type="number" id="editExamDuration_${Utils.escape(editingExam.id)}" value="${Number(editingExam.durationMinutes) || 20}" min="1" max="300" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm" />
+                      </div>
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1">وصف الامتحان</label>
+                      <input type="text" id="editExamDesc_${Utils.escape(editingExam.id)}" value="${Utils.escape(editingExam.description || '')}" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm" />
+                    </div>
+
+                    <div class="space-y-3">
+                      ${app.state.editExamQuestions.map((dq, idx) => `
+                        <div data-edit-q="${idx}" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                          <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-slate-700">سؤال ${idx + 1}</span>
+                            <button type="button" onclick="app.removeEditExamQuestion(${idx})" class="text-xs font-bold text-rose-600">إزالة</button>
+                          </div>
+                          <input type="text" value="${Utils.escape(dq.q)}" placeholder="نص السؤال" required class="edit-q-text w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm" />
+                          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            ${[0, 1, 2, 3].map((oIdx) => `
+                              <input type="text" value="${Utils.escape(dq.options[oIdx] || '')}" placeholder="الاختيار ${oIdx + 1}" required class="edit-opt px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm" />
+                            `).join('')}
+                          </div>
+                          <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">الإجابة الصحيحة</label>
+                            <select class="edit-correct px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold">
+                              <option value="0" ${dq.correctIndex === 0 ? 'selected' : ''}>الاختيار 1</option>
+                              <option value="1" ${dq.correctIndex === 1 ? 'selected' : ''}>الاختيار 2</option>
+                              <option value="2" ${dq.correctIndex === 2 ? 'selected' : ''}>الاختيار 3</option>
+                              <option value="3" ${dq.correctIndex === 3 ? 'selected' : ''}>الاختيار 4</option>
+                            </select>
+                          </div>
+                        </div>
+                      `).join('')}
+                    </div>
+
+                    <div class="flex flex-wrap gap-2">
+                      <button type="button" onclick="app.addEditExamQuestion()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-xs sm:text-sm">+ إضافة سؤال</button>
+                      <button type="submit" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs sm:text-sm">حفظ التعديلات</button>
+                      <button type="button" onclick="app.cancelEditExam()" class="px-4 py-2.5 bg-slate-100 text-slate-700 font-bold rounded-xl text-xs sm:text-sm">إلغاء</button>
+                    </div>
+                  </form>
+                </div>
+              ` : ''}
+
               <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                   <h2 class="font-extrabold text-base text-slate-900 mb-4">الفيديوهات والمراجعات (${app.state.videos.length})</h2>
@@ -1286,9 +1559,14 @@
                           <div class="text-sm font-bold text-slate-800">${Utils.escape(v.title)}</div>
                           <div class="mt-1">${Utils.getSubjectBadgeHTML(v.subjectId)}</div>
                         </div>
-                        <button type="button" onclick="app.deleteVideo('${Utils.escape(v.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">
-                          حذف
-                        </button>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                          <button type="button" onclick="app.startEditVideo('${Utils.escape(v.id)}')" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">
+                            تعديل
+                          </button>
+                          <button type="button" onclick="app.deleteVideo('${Utils.escape(v.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">
+                            حذف
+                          </button>
+                        </div>
                       </div>
                     `).join('')}
                   </div>
@@ -1303,9 +1581,14 @@
                           <div class="text-sm font-bold text-slate-800">${Utils.escape(ex.title)}</div>
                           <div class="mt-1 flex items-center gap-2">${Utils.getSubjectBadgeHTML(ex.subjectId)} <span class="text-xs text-slate-500">${ex.questions.length} أسئلة</span></div>
                         </div>
-                        <button type="button" onclick="app.deleteExam('${Utils.escape(ex.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">
-                          حذف
-                        </button>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                          <button type="button" onclick="app.startEditExam('${Utils.escape(ex.id)}')" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">
+                            تعديل
+                          </button>
+                          <button type="button" onclick="app.deleteExam('${Utils.escape(ex.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">
+                            حذف
+                          </button>
+                        </div>
                       </div>
                     `).join('')}
                   </div>
