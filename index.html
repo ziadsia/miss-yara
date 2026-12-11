@@ -19,13 +19,13 @@
   <main class="auth-wrapper">
     <div class="auth-card">
       <div class="auth-header">
-        <h1>تسجيل الدخول</h1>
-        <p>ادخل برقم التليفون أو أنشئ حساب طالب جديد</p>
+        <h1>أهلاً بك في المنصة</h1>
+        <p>سجل دخولك برقم التليفون أو أنشئ حساب طالب جديد</p>
       </div>
 
       <div class="auth-tabs">
         <button type="button" class="auth-tab active" id="tabLogin" onclick="switchAuthMode('login')">
-          دخول
+          تسجيل الدخول
         </button>
         <button type="button" class="auth-tab" id="tabRegister" onclick="switchAuthMode('register')">
           حساب طالب جديد
@@ -53,23 +53,23 @@
             type="password"
             id="loginPassword"
             class="form-control"
-            placeholder="••••••••"
+            placeholder="أدخل كلمة المرور"
             required
           />
         </div>
 
-        <button type="submit" class="btn btn-primary btn-block">تسجيل الدخول</button>
+        <button type="submit" class="btn btn-primary btn-block">دخول إلى المنصة</button>
       </form>
 
       <!-- نموذج إنشاء حساب طالب جديد برقم التليفون -->
       <form id="registerForm" style="display: none;" onsubmit="handleRegister(event)">
         <div class="form-group">
-          <label for="regName">اسم الطالب</label>
+          <label for="regName">الاسم الكامل للطالب</label>
           <input
             type="text"
             id="regName"
             class="form-control"
-            placeholder="الاسم الثلاثي"
+            placeholder="مثال: أحمد محمود حسن"
             required
           />
         </div>
@@ -92,7 +92,7 @@
             type="text"
             id="regGrade"
             class="form-control"
-            placeholder="مثال: ثالثة إعدادي أو أولى ثانوي"
+            placeholder="مثال: الصف الثالث الإعدادي"
             required
           />
         </div>
@@ -103,13 +103,13 @@
             type="password"
             id="regPassword"
             class="form-control"
-            placeholder="4 أحرف أو أرقام على الأقل"
+            placeholder="اختر كلمة مرور (4 أحرف أو أرقام على الأقل)"
             minlength="4"
             required
           />
         </div>
 
-        <button type="submit" class="btn btn-primary btn-block">إنشاء حساب</button>
+        <button type="submit" class="btn btn-primary btn-block">إنشاء حساب طالب</button>
       </form>
     </div>
   </main>
