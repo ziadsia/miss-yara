@@ -6,6 +6,7 @@
   <title>منصة التفوق التعليمية - فيديوهات وامتحانات</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     body {
       font-family: "Cairo", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
@@ -30,7 +31,7 @@
   <header class="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
       <div class="flex items-center gap-3">
-        <button onclick="app.goHome()" class="flex items-center gap-2.5 text-right focus:outline-none">
+        <button type="button" onclick="app.goHome()" class="flex items-center gap-2.5 text-right focus:outline-none">
           <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
             <i class="fa-solid fa-graduation-cap text-lg"></i>
           </div>
@@ -178,9 +179,9 @@
         adminTab: 'manage',
         resultsSubjectFilter: 'all',
         draftQuestions: [],
+        pdfStatusText: '',
         studentSearchQuery: '',
         studentStatusFilter: 'all',
-        studentSubjectFilter: 'all',
         selectedStudentIdForDrawer: null,
         editingStudentPasswordId: null
       },
@@ -190,7 +191,7 @@
         this.seedIfEmpty();
         this.restoreSession();
         if (this.state.draftQuestions.length === 0) {
-          this.addDraftQuestion();
+          this.addDraftQuestion(false);
         }
         this.render();
       },
@@ -635,22 +636,126 @@
         this.render();
       },
 
-      addDraftQuestion() {
+      syncDraftsFromDOM() {
+        const qEls = document.querySelectorAll('[data-draft-q]');
+        if (!qEls.length) return;
+        this.state.draftQuestions = Array.from(qEls).map((el) => ({
+          q: el.querySelector('.draft-q-text')?.value || '',
+          options: Array.from(el.querySelectorAll('.draft-opt')).map((i) => i.value || ''),
+          correctIndex: Number(el.querySelector('.draft-correct')?.value) || 0
+        }));
+      },
+
+      addDraftQuestion(shouldRender = true) {
+        this.syncDraftsFromDOM();
         this.state.draftQuestions.push({
           q: '',
           options: ['', '', '', ''],
           correctIndex: 0
         });
-        this.render();
+        if (shouldRender) this.render();
       },
 
       removeDraftQuestion(index) {
+        this.syncDraftsFromDOM();
         if (this.state.draftQuestions.length <= 1) {
           Utils.toast('يجب أن يحتوي الامتحان على سؤال واحد على الأقل', 'warning');
           return;
         }
         this.state.draftQuestions.splice(index, 1);
         this.render();
+      },
+
+      async extractTextFromPDF(file) {
+        if (!window.pdfjsLib) {
+          throw new Error('PDF.js not loaded');
+        }
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        const buffer = await file.arrayBuffer();
+        const pdf = await window.pdfjsLib.getDocument({ data: buffer }).promise;
+        let fullText = '';
+
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          const pageText = content.items.map((item) => item.str).join(' ');
+          fullText += pageText + '\n';
+        }
+        return fullText.replace(/\s+/g, ' ').trim();
+      },
+
+      async generateQuestionsFromPDF() {
+        const fileInput = document.getElementById('pdfExamFile');
+        const count = Math.max(1, Math.min(30, Number(document.getElementById('pdfQuestionCount')?.value) || 5));
+        const file = fileInput?.files?.[0];
+
+        if (!file) {
+          Utils.toast('اختر ملف PDF أولاً', 'warning');
+          return;
+        }
+
+        try {
+          this.state.pdfStatusText = 'جاري قراءة صفحات ملف PDF...';
+          this.render();
+
+          const text = await this.extractTextFromPDF(file);
+          if (!text || text.length < 30) {
+            this.state.pdfStatusText = 'لم يتم العثور على نص واضح داخل الـ PDF (قد يكون صوراً ممسوحة ضوئياً).';
+            this.render();
+            Utils.toast('تعذر استخراج نص كافٍ من ملف PDF', 'warning');
+            return;
+          }
+
+          const sentences = text
+            .split(/[.؟!؛\n]+/)
+            .map((s) => s.trim())
+            .filter((s) => s.length >= 25 && s.length <= 180);
+
+          if (sentences.length === 0) {
+            this.state.pdfStatusText = 'النص المستخرج قصير جداً لتوليد أسئلة.';
+            this.render();
+            Utils.toast('النص المستخرج قصير جداً', 'warning');
+            return;
+          }
+
+          const generated = [];
+          for (let i = 0; i < Math.min(count, sentences.length); i++) {
+            const target = sentences[i];
+            const words = target.split(/\s+/).filter((w) => w.length > 2);
+            const keyWord = words[Math.floor(words.length / 2)] || words[0] || 'المصطلح';
+            const maskedQuestion = target.replace(keyWord, '_______');
+
+            const distractorsPool = sentences
+              .filter((_, idx) => idx !== i)
+              .map((s) => s.split(/\s+/).find((w) => w.length > 2 && w !== keyWord))
+              .filter(Boolean);
+
+            const options = [
+              keyWord,
+              distractorsPool[0] || 'اختيار بديل أ',
+              distractorsPool[1] || 'اختيار بديل ب',
+              distractorsPool[2] || 'اختيار بديل ج'
+            ];
+
+            generated.push({
+              q: `أكمل العبارة التالية حسب المنهج: ${maskedQuestion}`,
+              options,
+              correctIndex: 0
+            });
+          }
+
+          this.state.draftQuestions = generated;
+          this.state.pdfStatusText = `تم توليد ${generated.length} أسئلة مبدئية — راجعها وعدّل ما يلزم قبل النشر.`;
+          this.render();
+          Utils.toast(`تم توليد ${generated.length} أسئلة من ملف PDF`, 'success');
+        } catch (err) {
+          console.error(err);
+          this.state.pdfStatusText = 'حدث خطأ أثناء قراءة ملف PDF.';
+          this.render();
+          Utils.toast('حدث خطأ أثناء معالجة ملف PDF', 'error');
+        }
       },
 
       saveExam(e) {
@@ -687,6 +792,7 @@
         });
         this.saveToStorage();
         this.state.draftQuestions = [{ q: '', options: ['', '', '', ''], correctIndex: 0 }];
+        this.state.pdfStatusText = '';
         Utils.toast('تم نشر الامتحان بنجاح', 'success');
         this.state.adminTab = 'manage';
         this.render();
@@ -760,12 +866,12 @@
       renderSubjectFilterBar(selectedId, handlerName) {
         return `
           <div class="flex flex-wrap gap-2 mb-6">
-            <button onclick="${handlerName}('all')"
+            <button type="button" onclick="${handlerName}('all')"
               class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${selectedId === 'all' ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}">
               كل المواد (7)
             </button>
             ${SUBJECTS.map((s) => `
-              <button onclick="${handlerName}('${s.id}')"
+              <button type="button" onclick="${handlerName}('${s.id}')"
                 class="px-3.5 py-2 rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5 ${selectedId === s.id ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}">
                 <i class="fa-solid ${s.icon}"></i>
                 ${Utils.escape(s.name)}
@@ -794,11 +900,11 @@
             <span class="text-slate-400" dir="ltr">${Utils.escape(user.phone)}</span>
           </div>
           ${this.state.currentView === 'exam' ? `
-            <button onclick="app.navigate('dashboard')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            <button type="button" onclick="app.navigate('dashboard')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
               الرئيسية
             </button>
           ` : ''}
-          <button onclick="app.logout()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 transition flex items-center gap-1.5">
+          <button type="button" onclick="app.logout()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 transition flex items-center gap-1.5">
             <i class="fa-solid fa-right-from-bracket"></i>
             خروج
           </button>
@@ -929,17 +1035,17 @@
             </div>
 
             <div class="flex flex-wrap gap-2 mb-6 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">
-              <button onclick="app.setStudentTab('videos')"
+              <button type="button" onclick="app.setStudentTab('videos')"
                 class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 ${tab === 'videos' ? 'bg-rose-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100'}">
                 <i class="fa-brands fa-youtube"></i>
                 الفيديوهات والمراجعات (${app.state.videos.length})
               </button>
-              <button onclick="app.setStudentTab('exams')"
+              <button type="button" onclick="app.setStudentTab('exams')"
                 class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 ${tab === 'exams' ? 'bg-indigo-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100'}">
                 <i class="fa-solid fa-file-signature"></i>
                 الامتحانات والنماذج الشاملة (${app.state.exams.length})
               </button>
-              <button onclick="app.setStudentTab('results')"
+              <button type="button" onclick="app.setStudentTab('results')"
                 class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 ${tab === 'results' ? 'bg-emerald-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100'}">
                 <i class="fa-solid fa-award"></i>
                 درجاتي وسجل المحاولات (${myResults.length})
@@ -975,7 +1081,7 @@
                         <h3 class="font-extrabold text-slate-900 text-base mb-1.5 line-clamp-1">${Utils.escape(v.title)}</h3>
                         <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed">${Utils.escape(v.description || '')}</p>
                       </div>
-                      <button onclick="app.navigate('video', { videoId: '${Utils.escape(v.id)}' })"
+                      <button type="button" onclick="app.navigate('video', { videoId: '${Utils.escape(v.id)}' })"
                         class="mt-4 w-full py-2.5 bg-slate-900 hover:bg-indigo-600 text-white font-bold rounded-xl text-xs transition flex items-center justify-center gap-2">
                         <i class="fa-solid fa-circle-play"></i>
                         مشاهدة الفيديو الآن
@@ -1008,7 +1114,7 @@
                         <span><i class="fa-solid fa-list-ol text-indigo-600 ml-1"></i>${ex.questions.length} أسئلة</span>
                       </div>
                     </div>
-                    <button onclick="app.startExam('${Utils.escape(ex.id)}')"
+                    <button type="button" onclick="app.startExam('${Utils.escape(ex.id)}')"
                       class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs sm:text-sm transition shadow-sm flex items-center justify-center gap-2">
                       <i class="fa-solid fa-play"></i>
                       ${prevRes ? 'إعادة أداء الامتحان' : 'بدء الامتحان الآن'}
@@ -1061,13 +1167,13 @@
           if (!video) {
             return `<div class="max-w-4xl mx-auto p-8 text-center">
               <p class="text-slate-500 mb-4">الفيديو غير موجود.</p>
-              <button onclick="app.navigate('dashboard')" class="px-5 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-bold">العودة للرئيسية</button>
+              <button type="button" onclick="app.navigate('dashboard')" class="px-5 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-bold">العودة للرئيسية</button>
             </div>`;
           }
 
           return `
           <div class="max-w-5xl mx-auto px-4 sm:px-6 py-8 w-full fade-in">
-            <button onclick="app.navigate('dashboard')" class="mb-5 inline-flex items-center gap-2 text-sm font-bold text-slate-600 hover:text-indigo-600 transition">
+            <button type="button" onclick="app.navigate('dashboard')" class="mb-5 inline-flex items-center gap-2 text-sm font-bold text-slate-600 hover:text-indigo-600 transition">
               <i class="fa-solid fa-arrow-right"></i>
               العودة إلى القائمة
             </button>
@@ -1098,7 +1204,7 @@
           if (!exam) {
             return `<div class="max-w-3xl mx-auto p-8 text-center">
               <p class="text-slate-500 mb-4">الامتحان غير متوفر.</p>
-              <button onclick="app.navigate('dashboard')" class="px-5 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-bold">العودة للوحة الطالب</button>
+              <button type="button" onclick="app.navigate('dashboard')" class="px-5 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-bold">العودة للوحة الطالب</button>
             </div>`;
           }
 
@@ -1128,7 +1234,7 @@
                 </span>
                 <div class="text-4xl font-extrabold text-slate-900 mb-2">${lastRes.percentage}%</div>
                 <p class="text-sm text-slate-600 mb-6">درجتك: ${lastRes.score} من ${lastRes.total}</p>
-                <button onclick="app.navigate('dashboard')" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm transition">
+                <button type="button" onclick="app.navigate('dashboard')" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm transition">
                   العودة إلى لوحة الطالب
                 </button>
               </div>
@@ -1150,7 +1256,7 @@
               </div>
 
               <div class="mt-6 text-center">
-                <button onclick="app.submitExam(false)" class="px-8 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-2xl shadow-md transition">
+                <button type="button" onclick="app.submitExam(false)" class="px-8 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-2xl shadow-md transition">
                   تسليم الامتحان وعرض النتيجة
                 </button>
               </div>
@@ -1184,29 +1290,28 @@
 
           return `
           <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full fade-in">
-            <!-- Admin 6 Navigation Tabs -->
             <div class="flex flex-wrap gap-2 mb-6 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">
-              <button onclick="app.setAdminTab('manage')"
+              <button type="button" onclick="app.setAdminTab('manage')"
                 class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${tab === 'manage' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">
                 إدارة المحتوى (${app.state.videos.length + app.state.exams.length})
               </button>
-              <button onclick="app.setAdminTab('students')"
+              <button type="button" onclick="app.setAdminTab('students')"
                 class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${tab === 'students' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">
                 الطلاب (${students.length})
               </button>
-              <button onclick="app.setAdminTab('add-video')"
+              <button type="button" onclick="app.setAdminTab('add-video')"
                 class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${tab === 'add-video' ? 'bg-rose-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">
                 + إضافة فيديو
               </button>
-              <button onclick="app.setAdminTab('add-exam')"
+              <button type="button" onclick="app.setAdminTab('add-exam')"
                 class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${tab === 'add-exam' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">
                 + إنشاء امتحان
               </button>
-              <button onclick="app.setAdminTab('results')"
+              <button type="button" onclick="app.setAdminTab('results')"
                 class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${tab === 'results' ? 'bg-amber-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">
                 النتائج (${app.state.results.length})
               </button>
-              <button onclick="app.setAdminTab('staff')"
+              <button type="button" onclick="app.setAdminTab('staff')"
                 class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${tab === 'staff' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">
                 بيانات الإدارة
               </button>
@@ -1223,7 +1328,7 @@
                           <div class="text-sm font-bold text-slate-800">${Utils.escape(v.title)}</div>
                           <div class="mt-1">${Utils.getSubjectBadgeHTML(v.subjectId)}</div>
                         </div>
-                        <button onclick="app.deleteVideo('${Utils.escape(v.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">
+                        <button type="button" onclick="app.deleteVideo('${Utils.escape(v.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">
                           حذف
                         </button>
                       </div>
@@ -1240,7 +1345,7 @@
                           <div class="text-sm font-bold text-slate-800">${Utils.escape(ex.title)}</div>
                           <div class="mt-1 flex items-center gap-2">${Utils.getSubjectBadgeHTML(ex.subjectId)} <span class="text-xs text-slate-500">${ex.questions.length} أسئلة</span></div>
                         </div>
-                        <button onclick="app.deleteExam('${Utils.escape(ex.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">
+                        <button type="button" onclick="app.deleteExam('${Utils.escape(ex.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">
                           حذف
                         </button>
                       </div>
@@ -1293,11 +1398,11 @@
                             </span>
                           </td>
                           <td class="py-3 px-3 flex flex-wrap gap-1.5">
-                            <button onclick="app.openStudentDrawer('${Utils.escape(st.id)}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">ملف الطالب</button>
-                            <button onclick="app.toggleStudentStatus('${Utils.escape(st.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">
+                            <button type="button" onclick="app.openStudentDrawer('${Utils.escape(st.id)}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">ملف الطالب</button>
+                            <button type="button" onclick="app.toggleStudentStatus('${Utils.escape(st.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">
                               ${st.status === 'suspended' ? 'تفعيل' : 'إيقاف'}
                             </button>
-                            <button onclick="app.deleteStudent('${Utils.escape(st.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">حذف</button>
+                            <button type="button" onclick="app.deleteStudent('${Utils.escape(st.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">حذف</button>
                           </td>
                         </tr>
                       `).join('')}
@@ -1311,7 +1416,7 @@
                       <h3 class="font-extrabold text-sm sm:text-base text-slate-900">
                         ملف الطالب: ${Utils.escape(drawerStudent.name)} (${Utils.escape(drawerStudent.phone)})
                       </h3>
-                      <button onclick="app.openStudentDrawer('${Utils.escape(drawerStudent.id)}')" class="text-xs font-bold text-slate-500 hover:text-slate-800">إغلاق</button>
+                      <button type="button" onclick="app.openStudentDrawer('${Utils.escape(drawerStudent.id)}')" class="text-xs font-bold text-slate-500 hover:text-slate-800">إغلاق</button>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
@@ -1320,17 +1425,17 @@
                         ${app.state.editingStudentPasswordId === drawerStudent.id ? `
                           <div class="flex gap-2">
                             <input type="text" id="newPass_${Utils.escape(drawerStudent.id)}" placeholder="كلمة مرور جديدة" class="px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs flex-grow" />
-                            <button onclick="app.saveStudentPassword('${Utils.escape(drawerStudent.id)}')" class="px-3 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold">حفظ</button>
+                            <button type="button" onclick="app.saveStudentPassword('${Utils.escape(drawerStudent.id)}')" class="px-3 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold">حفظ</button>
                           </div>
                         ` : `
-                          <button onclick="app.startEditStudentPassword('${Utils.escape(drawerStudent.id)}')" class="px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-700">تعديل كلمة المرور</button>
+                          <button type="button" onclick="app.startEditStudentPassword('${Utils.escape(drawerStudent.id)}')" class="px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-700">تعديل كلمة المرور</button>
                         `}
                       </div>
                       <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">ملاحظة إدارية</label>
                         <div class="flex gap-2">
                           <input type="text" id="note_${Utils.escape(drawerStudent.id)}" value="${Utils.escape(drawerStudent.adminNote || '')}" placeholder="ملاحظة..." class="px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs flex-grow" />
-                          <button onclick="app.saveStudentNote('${Utils.escape(drawerStudent.id)}')" class="px-3 py-2 bg-slate-800 text-white rounded-xl text-xs font-bold">حفظ</button>
+                          <button type="button" onclick="app.saveStudentNote('${Utils.escape(drawerStudent.id)}')" class="px-3 py-2 bg-slate-800 text-white rounded-xl text-xs font-bold">حفظ</button>
                         </div>
                       </div>
                     </div>
@@ -1416,6 +1521,27 @@
                     <input type="text" id="examDesc" placeholder="وصف مختصر للنموذج" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm" />
                   </div>
 
+                  <!-- توليد أسئلة تلقائياً من ملف PDF -->
+                  <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="text-xs font-extrabold text-indigo-900">توليد أسئلة تلقائياً من ملف PDF</span>
+                      <div class="flex items-center gap-2">
+                        <label for="pdfQuestionCount" class="text-[11px] font-bold text-indigo-800">عدد الأسئلة:</label>
+                        <input type="number" id="pdfQuestionCount" value="5" min="1" max="30"
+                          class="w-16 px-2 py-1 bg-white border border-indigo-200 rounded-lg text-xs font-bold text-center" />
+                      </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3">
+                      <input type="file" id="pdfExamFile" accept="application/pdf"
+                        class="text-xs text-slate-700 file:ml-3 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700" />
+                      <button type="button" onclick="app.generateQuestionsFromPDF()"
+                        class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition">
+                        استخراج وتوليد الأسئلة
+                      </button>
+                    </div>
+                    ${app.state.pdfStatusText ? `<p class="text-[11px] text-indigo-800 font-semibold">${Utils.escape(app.state.pdfStatusText)}</p>` : ''}
+                  </div>
+
                   <div class="space-y-4">
                     ${app.state.draftQuestions.map((dq, idx) => `
                       <div data-draft-q="${idx}" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
@@ -1443,7 +1569,7 @@
                   </div>
 
                   <div class="flex flex-wrap gap-3">
-                    <button type="button" onclick="app.addDraftQuestion()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-xs sm:text-sm">
+                    <button type="button" onclick="app.addDraftQuestion(true)" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-xs sm:text-sm">
                       + إضافة سؤال
                     </button>
                     <button type="submit" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs sm:text-sm">
@@ -1464,7 +1590,7 @@
                       ${SUBJECTS.map((s) => `<option value="${s.id}" ${app.state.resultsSubjectFilter === s.id ? 'selected' : ''}>${Utils.escape(s.name)}</option>`).join('')}
                     </select>
                   </div>
-                  <button onclick="app.exportResultsCSV()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs flex items-center gap-1.5">
+                  <button type="button" onclick="app.exportResultsCSV()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs flex items-center gap-1.5">
                     <i class="fa-solid fa-file-excel"></i>
                     تصدير Excel (CSV)
                   </button>
