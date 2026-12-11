@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>تسجيل الدخول - المنصة التعليمية</title>
+  <title>المنصة التعليمية - تسجيل الدخول</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
   <nav class="navbar">
     <div class="navbar-inner">
       <div class="brand">
-        <span>منصة التفوق التعليمية</span>
-        <span class="brand-badge">7 مواد دراسية</span>
+        <span>المنصة التعليمية</span>
+        <span class="brand-badge">فيديوهات وامتحانات</span>
       </div>
     </div>
   </nav>
@@ -19,13 +19,13 @@
   <main class="auth-wrapper">
     <div class="auth-card">
       <div class="auth-header">
-        <h1>أهلاً بك في المنصة</h1>
-        <p>سجل دخولك أو أنشئ حساب طالب جديد باستخدام رقم التليفون</p>
+        <h1>تسجيل الدخول</h1>
+        <p>ادخل برقم التليفون أو أنشئ حساب طالب جديد</p>
       </div>
 
       <div class="auth-tabs">
         <button type="button" class="auth-tab active" id="tabLogin" onclick="switchAuthMode('login')">
-          تسجيل الدخول
+          دخول
         </button>
         <button type="button" class="auth-tab" id="tabRegister" onclick="switchAuthMode('register')">
           حساب طالب جديد
@@ -34,7 +34,7 @@
 
       <div id="authAlert" class="alert"></div>
 
-      <!-- نموذج تسجيل الدخول (للطلاب والأدمن برقم التليفون وكلمة المرور) -->
+      <!-- نموذج تسجيل الدخول برقم التليفون -->
       <form id="loginForm" onsubmit="handleLogin(event)">
         <div class="form-group">
           <label for="loginPhone">رقم التليفون</label>
@@ -42,7 +42,7 @@
             type="tel"
             id="loginPhone"
             class="form-control phone-input"
-            placeholder="01012345678"
+            placeholder="01xxxxxxxxx"
             required
           />
         </div>
@@ -53,23 +53,23 @@
             type="password"
             id="loginPassword"
             class="form-control"
-            placeholder="أدخل كلمة المرور"
+            placeholder="••••••••"
             required
           />
         </div>
 
-        <button type="submit" class="btn btn-primary btn-block">دخول إلى المنصة</button>
+        <button type="submit" class="btn btn-primary btn-block">تسجيل الدخول</button>
       </form>
 
-      <!-- نموذج إنشاء حساب جديد (للطلاب فقط برقم التليفون) -->
+      <!-- نموذج إنشاء حساب طالب جديد برقم التليفون -->
       <form id="registerForm" style="display: none;" onsubmit="handleRegister(event)">
         <div class="form-group">
-          <label for="regName">الاسم الكامل للطالب</label>
+          <label for="regName">اسم الطالب</label>
           <input
             type="text"
             id="regName"
             class="form-control"
-            placeholder="مثال: محمد أحمد السيد"
+            placeholder="الاسم الثلاثي"
             required
           />
         </div>
@@ -80,10 +80,10 @@
             type="tel"
             id="regPhone"
             class="form-control phone-input"
-            placeholder="010xxxxxxxx"
+            placeholder="01xxxxxxxxx"
             required
           />
-          <div class="help-text">مطلوب رقم موبايل مصري صحيح (11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015)</div>
+          <div class="help-text">رقم موبايل مكون من 11 رقم (010 / 011 / 012 / 015)</div>
         </div>
 
         <div class="form-group">
@@ -92,7 +92,7 @@
             type="text"
             id="regGrade"
             class="form-control"
-            placeholder="مثال: الصف الثالث الإعدادي"
+            placeholder="مثال: ثالثة إعدادي أو أولى ثانوي"
             required
           />
         </div>
@@ -103,13 +103,13 @@
             type="password"
             id="regPassword"
             class="form-control"
-            placeholder="اختر كلمة مرور (4 أحرف أو أرقام على الأقل)"
+            placeholder="4 أحرف أو أرقام على الأقل"
             minlength="4"
             required
           />
         </div>
 
-        <button type="submit" class="btn btn-success btn-block">إنشاء حساب طالب</button>
+        <button type="submit" class="btn btn-primary btn-block">إنشاء حساب</button>
       </form>
     </div>
   </main>
