@@ -1,1732 +1,323 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>المنصة التعليمية المتكاملة - فيديوهات وامتحانات</title>
-  <style>
-    :root {
-      --bg-page: #f4f6fb;
-      --bg-surface: #ffffff;
-      --bg-subtle: #f8fafc;
-      --text-primary: #1e293b;
-      --text-secondary: #475569;
-      --text-muted: #64748b;
-      --accent-primary: #4f46e5;
-      --accent-primary-hover: #4338ca;
-      --accent-primary-soft: #eef2ff;
-      --accent-primary-ring: rgba(79, 70, 229, 0.14);
-      --status-success: #15803d;
-      --status-success-soft: #dcfce7;
-      --status-success-border: #bbf7d0;
-      --status-danger: #dc2626;
-      --status-danger-soft: #fee2e2;
-      --status-danger-border: #fecaca;
-      --status-warning: #b45309;
-      --status-warning-soft: #fef3c7;
-      --status-warning-border: #fde68a;
-      --border-color: #e2e8f0;
-      --radius-sm: 8px;
-      --radius-md: 12px;
-      --radius-lg: 16px;
-      --radius-pill: 999px;
-      --shadow-card: 0 10px 30px -10px rgba(15, 23, 42, 0.08);
-      --shadow-nav: 0 2px 10px rgba(15, 23, 42, 0.03);
-      --transition-fast: 0.18s ease;
-    }
-
-    *, *::before, *::after {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      min-height: 100vh;
-      background-color: var(--bg-page);
-      color: var(--text-primary);
-      font-family: "Cairo", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-      line-height: 1.65;
-    }
-
-    a {
-      color: var(--accent-primary);
-      text-decoration: none;
-    }
-
-    .container {
-      width: 100%;
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 24px 16px;
-    }
-
-    /* Navbar */
-    .navbar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background-color: var(--bg-surface);
-      border-bottom: 1px solid var(--border-color);
-      box-shadow: var(--shadow-nav);
-    }
-
-    .navbar-inner {
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 14px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      color: var(--accent-primary);
-      font-size: 1.15rem;
-      font-weight: 800;
-    }
-
-    .brand-badge {
-      background-color: var(--accent-primary-soft);
-      color: var(--accent-primary);
-      padding: 4px 12px;
-      border-radius: var(--radius-pill);
-      font-size: 0.78rem;
-      font-weight: 700;
-    }
-
-    .nav-actions {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    /* Auth */
-    .auth-wrapper {
-      min-height: calc(100vh - 72px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 28px 16px;
-    }
-
-    .auth-card {
-      width: 100%;
-      max-width: 450px;
-      background-color: var(--bg-surface);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-card);
-      padding: 30px 26px;
-    }
-
-    .auth-header {
-      text-align: center;
-      margin-bottom: 22px;
-    }
-
-    .auth-header h1 {
-      font-size: 1.5rem;
-      font-weight: 800;
-      margin-bottom: 6px;
-    }
-
-    .auth-header p {
-      color: var(--text-muted);
-      font-size: 0.92rem;
-    }
-
-    .auth-tabs {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
-      background-color: var(--bg-page);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-md);
-      padding: 5px;
-      margin-bottom: 22px;
-    }
-
-    .auth-tab {
-      background: transparent;
-      border: 0;
-      border-radius: var(--radius-sm);
-      padding: 10px 12px;
-      color: var(--text-muted);
-      font-family: inherit;
-      font-size: 0.9rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all var(--transition-fast);
-    }
-
-    .auth-tab.active {
-      background-color: var(--accent-primary);
-      color: var(--bg-surface);
-      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
-    }
-
-    /* Forms */
-    .form-group {
-      margin-bottom: 15px;
-    }
-
-    .form-group label {
-      display: block;
-      margin-bottom: 6px;
-      color: var(--text-primary);
-      font-size: 0.88rem;
-      font-weight: 700;
-    }
-
-    .form-control {
-      width: 100%;
-      padding: 11px 14px;
-      background-color: var(--bg-subtle);
-      color: var(--text-primary);
-      border: 1px solid var(--border-color);
-      border-radius: 10px;
-      font-family: inherit;
-      font-size: 0.95rem;
-      transition: all var(--transition-fast);
-    }
-
-    .form-control:focus {
-      outline: none;
-      background-color: var(--bg-surface);
-      border-color: var(--accent-primary);
-      box-shadow: 0 0 0 4px var(--accent-primary-ring);
-    }
-
-    .phone-input {
-      direction: ltr;
-      text-align: left;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.98rem;
-    }
-
-    .help-text {
-      margin-top: 5px;
-      color: var(--text-muted);
-      font-size: 0.8rem;
-    }
-
-    /* Buttons */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      padding: 11px 18px;
-      border: 1px solid transparent;
-      border-radius: 10px;
-      font-family: inherit;
-      font-size: 0.93rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all var(--transition-fast);
-    }
-
-    .btn-block { width: 100%; }
-
-    .btn-primary {
-      background-color: var(--accent-primary);
-      color: var(--bg-surface);
-      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.2);
-    }
-
-    .btn-primary:hover {
-      background-color: var(--accent-primary-hover);
-      transform: translateY(-1px);
-    }
-
-    .btn-outline {
-      background-color: var(--bg-surface);
-      color: var(--text-primary);
-      border-color: var(--border-color);
-    }
-
-    .btn-outline:hover { background-color: var(--bg-page); }
-
-    .btn-success {
-      background-color: var(--status-success);
-      color: var(--bg-surface);
-    }
-
-    .btn-success:hover { filter: brightness(0.95); }
-
-    .btn-danger {
-      background-color: var(--status-danger);
-      color: var(--bg-surface);
-    }
-
-    .btn-danger:hover { filter: brightness(0.95); }
-
-    .btn-sm {
-      padding: 7px 12px;
-      border-radius: var(--radius-sm);
-      font-size: 0.83rem;
-    }
-
-    /* Alerts & Badges */
-    .alert {
-      display: none;
-      padding: 11px 14px;
-      border-radius: 10px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      margin-bottom: 15px;
-    }
-
-    .alert.show { display: block; }
-
-    .alert-error {
-      background-color: var(--status-danger-soft);
-      color: var(--status-danger);
-      border: 1px solid var(--status-danger-border);
-    }
-
-    .alert-success {
-      background-color: var(--status-success-soft);
-      color: var(--status-success);
-      border: 1px solid var(--status-success-border);
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 3px 10px;
-      border-radius: var(--radius-pill);
-      font-size: 0.78rem;
-      font-weight: 700;
-    }
-
-    .badge-success {
-      background-color: var(--status-success-soft);
-      color: var(--status-success);
-    }
-
-    .badge-danger {
-      background-color: var(--status-danger-soft);
-      color: var(--status-danger);
-    }
-
-    .subject-chip {
-      display: inline-block;
-      background-color: var(--accent-primary-soft);
-      color: var(--accent-primary);
-      padding: 4px 11px;
-      border-radius: var(--radius-pill);
-      font-size: 0.78rem;
-      font-weight: 700;
-      margin-bottom: 10px;
-    }
-
-    /* Cards, Grids, Tables */
-    .card {
-      background-color: var(--bg-surface);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-card);
-      padding: 20px;
-      margin-bottom: 20px;
-    }
-
-    .grid-cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-      gap: 16px;
-    }
-
-    .table-wrap { overflow-x: auto; }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.9rem;
-    }
-
-    th, td {
-      padding: 11px 13px;
-      border-bottom: 1px solid var(--border-color);
-      text-align: right;
-    }
-
-    th {
-      background-color: var(--bg-page);
-      color: var(--text-secondary);
-      font-weight: 700;
-    }
-
-    /* Exam UI */
-    .exam-header-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .timer-box {
-      background: var(--status-warning-soft);
-      color: var(--status-warning);
-      border: 1px solid var(--status-warning-border);
-      padding: 8px 14px;
-      border-radius: 10px;
-      font-weight: 800;
-      font-size: 1.05rem;
-      font-family: monospace;
-    }
-
-    .timer-box.danger {
-      background: var(--status-danger-soft);
-      color: var(--status-danger);
-      border-color: var(--status-danger-border);
-    }
-
-    .question-card {
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 14px;
-      background: var(--bg-subtle);
-    }
-
-    .question-title {
-      font-weight: 700;
-      margin-bottom: 10px;
-      font-size: 1rem;
-    }
-
-    .option-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 9px 12px;
-      border: 1px solid var(--border-color);
-      border-radius: 9px;
-      background: var(--bg-surface);
-      margin-bottom: 8px;
-      cursor: pointer;
-    }
-
-    .option-item:hover {
-      border-color: var(--accent-primary);
-      background: var(--accent-primary-soft);
-    }
-
-    .result-box {
-      text-align: center;
-      padding: 24px;
-      border-radius: 12px;
-      border: 1px solid var(--border-color);
-      background: var(--bg-subtle);
-    }
-
-    /* Video Modal */
-    .modal-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.75);
-      z-index: 60;
-      padding: 20px;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .modal-backdrop.show { display: flex; }
-
-    .modal-box {
-      background: var(--bg-surface);
-      border-radius: var(--radius-lg);
-      width: 100%;
-      max-width: 820px;
-      padding: 20px;
-      box-shadow: var(--shadow-card);
-    }
-
-    .video-frame-wrap {
-      position: relative;
-      padding-bottom: 56.25%;
-      height: 0;
-      overflow: hidden;
-      border-radius: 12px;
-      background: #000;
-    }
-
-    .video-frame-wrap iframe {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      border: 0;
-    }
-
-    .view-section { display: none; }
-    .view-section.active { display: block; }
-  </style>
-</head>
-<body>
-  <nav class="navbar">
-    <div class="navbar-inner">
-      <div class="brand">
-        <span>المنصة التعليمية</span>
-        <span id="navRoleBadge" class="brand-badge">7 مواد دراسية</span>
-      </div>
-      <div class="nav-actions" id="navActions"></div>
-    </div>
-  </nav>
-
-  <!-- 1. شاشة تسجيل الدخول وإنشاء حساب طالب جديد برقم التليفون -->
-  <section id="viewAuth" class="view-section active">
-    <main class="auth-wrapper">
-      <div class="auth-card">
-        <div class="auth-header">
-          <h1>أهلاً بك في المنصة</h1>
-          <p>سجل دخولك برقم التليفون أو أنشئ حساب طالب جديد</p>
-        </div>
-
-        <div class="auth-tabs">
-          <button type="button" class="auth-tab active" id="tabLoginBtn" onclick="switchAuthMode('login')">
-            تسجيل الدخول
-          </button>
-          <button type="button" class="auth-tab" id="tabRegisterBtn" onclick="switchAuthMode('register')">
-            حساب طالب جديد
-          </button>
-        </div>
-
-        <div id="authAlert" class="alert"></div>
-
-        <form id="loginForm" onsubmit="handleLogin(event)">
-          <div class="form-group">
-            <label for="loginPhone">رقم التليفون</label>
-            <input type="tel" id="loginPhone" class="form-control phone-input" placeholder="01xxxxxxxxx" required />
-          </div>
-          <div class="form-group">
-            <label for="loginPassword">كلمة المرور</label>
-            <input type="password" id="loginPassword" class="form-control" placeholder="أدخل كلمة المرور" required />
-          </div>
-          <button type="submit" class="btn btn-primary btn-block">دخول إلى المنصة</button>
-        </form>
-
-        <form id="registerForm" style="display: none;" onsubmit="handleRegister(event)">
-          <div class="form-group">
-            <label for="regName">الاسم الكامل للطالب</label>
-            <input type="text" id="regName" class="form-control" placeholder="مثال: أحمد محمود حسن" required />
-          </div>
-          <div class="form-group">
-            <label for="regPhone">رقم التليفون</label>
-            <input type="tel" id="regPhone" class="form-control phone-input" placeholder="01xxxxxxxxx" required />
-            <div class="help-text">رقم موبايل مصري مكون من 11 رقم (010 / 011 / 012 / 015)</div>
-          </div>
-          <div class="form-group">
-            <label for="regGrade">الصف الدراسي</label>
-            <select id="regGrade" class="form-control" required>
-              <option value="">اختر الصف الدراسي</option>
-              <option value="أولى إعدادي">أولى إعدادي</option>
-              <option value="تانية إعدادي">تانية إعدادي</option>
-              <option value="تالتة إعدادي">تالتة إعدادي</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="regPassword">كلمة المرور</label>
-            <input type="password" id="regPassword" class="form-control" placeholder="4 أحرف أو أرقام على الأقل" minlength="4" required />
-          </div>
-          <button type="submit" class="btn btn-primary btn-block">إنشاء حساب طالب</button>
-        </form>
-      </div>
-    </main>
-  </section>
-
-  <!-- 2. لوحة الطالب -->
-  <section id="viewStudent" class="view-section">
-    <main class="container">
-      <div class="card">
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
-          <div>
-            <h2 style="font-size: 1.15rem;">المواد الدراسية والمحتوى</h2>
-            <p style="color: var(--text-muted); font-size: 0.9rem;">
-              الفيديوهات مخصصة للمراجعات وحل النماذج على المنهج، والامتحانات متاحة في قسم مستقل.
-            </p>
-          </div>
-          <div style="min-width: 220px;">
-            <select id="subjectFilter" class="form-control" onchange="renderStudentContent()"></select>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2 style="font-size: 1.15rem; margin-bottom: 14px;">الفيديوهات والمراجعات والنماذج</h2>
-        <div id="studentVideosGrid" class="grid-cards"></div>
-      </div>
-
-      <div class="card">
-        <h2 style="font-size: 1.15rem; margin-bottom: 14px;">الامتحانات والنماذج الشاملة</h2>
-        <div id="studentExamsGrid" class="grid-cards"></div>
-      </div>
-
-      <div class="card">
-        <h2 style="font-size: 1.15rem; margin-bottom: 14px;">سجل درجاتي</h2>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>الامتحان</th>
-                <th>المادة</th>
-                <th>الدرجة</th>
-                <th>الحالة</th>
-                <th>التاريخ</th>
-              </tr>
-            </thead>
-            <tbody id="studentAttemptsBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </main>
-  </section>
-
-  <!-- 3. قاعة الامتحان -->
-  <section id="viewExam" class="view-section">
-    <main class="container">
-      <div class="card">
-        <div class="exam-header-bar">
-          <div>
-            <span id="examSubjectBadge" class="subject-chip"></span>
-            <h1 id="examTitleHeading" style="font-size: 1.3rem;"></h1>
-          </div>
-          <div id="examTimerBox" class="timer-box">00:00</div>
-        </div>
-      </div>
-
-      <div id="examQuestionsList" class="card"></div>
-
-      <div id="examSubmitBar" class="card" style="text-align: center;">
-        <button type="button" class="btn btn-success" onclick="submitExam(false)">
-          تسليم الامتحان وعرض النتيجة
-        </button>
-      </div>
-
-      <div id="examResultBox" class="card" style="display: none;"></div>
-    </main>
-  </section>
-
-  <!-- 4. لوحة تحكم الأدمن -->
-  <section id="viewAdmin" class="view-section">
-    <main class="container">
-      <div class="card" style="padding: 12px;">
-        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <button type="button" class="btn btn-primary btn-sm" id="adminTabStudentsBtn" onclick="switchAdminTab('students')">
-            إدارة الطلاب
-          </button>
-          <button type="button" class="btn btn-outline btn-sm" id="adminTabVideosBtn" onclick="switchAdminTab('videos')">
-            إضافة فيديو / مراجعة
-          </button>
-          <button type="button" class="btn btn-outline btn-sm" id="adminTabExamsBtn" onclick="switchAdminTab('exams')">
-            إنشاء امتحان شامل
-          </button>
-          <button type="button" class="btn btn-outline btn-sm" id="adminTabResultsBtn" onclick="switchAdminTab('results')">
-            النتائج وتصدير Excel
-          </button>
-        </div>
-      </div>
-
-      <!-- إدارة الطلاب -->
-      <div id="adminSectionStudents" class="card">
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;">
-          <div>
-            <h2 style="font-size: 1.15rem;">إدارة حسابات الطلاب ونشاطهم</h2>
-            <p style="color: var(--text-muted); font-size: 0.88rem;">متابعة الدرجات، تفعيل/إيقاف الحسابات، تعديل كلمة المرور، أو حذف طالب</p>
-          </div>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <input type="text" id="studentSearchInput" class="form-control" style="width: 230px;" placeholder="بحث بالاسم أو رقم التليفون..." oninput="renderStudentsTable()" />
-            <select id="studentStatusFilter" class="form-control" style="width: 150px;" onchange="renderStudentsTable()">
-              <option value="ALL">كل الحسابات</option>
-              <option value="ACTIVE">نشط فقط</option>
-              <option value="BLOCKED">موقوف فقط</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>الطالب</th>
-                <th>رقم التليفون</th>
-                <th>الصف الدراسي</th>
-                <th>عدد الامتحانات</th>
-                <th>متوسط الدرجات</th>
-                <th>الحالة</th>
-                <th>إجراءات</th>
-              </tr>
-            </thead>
-            <tbody id="studentsTableBody"></tbody>
-          </table>
-        </div>
-
-        <div id="studentDetailPanel" style="display: none; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border-color);"></div>
-      </div>
-
-      <!-- إضافة فيديو / مراجعة -->
-      <div id="adminSectionVideos" class="card" style="display: none;">
-        <h2 style="font-size: 1.15rem; margin-bottom: 14px;">إضافة فيديو يوتيوب (مراجعة أو حل نموذج)</h2>
-        <form id="addVideoForm" onsubmit="handleAddVideo(event)">
-          <div class="grid-cards" style="margin-bottom: 14px;">
-            <div class="form-group">
-              <label for="videoTitleInput">عنوان الفيديو</label>
-              <input type="text" id="videoTitleInput" class="form-control" placeholder="مثال: حل النموذج الاسترشادي الأول" required />
-            </div>
-            <div class="form-group">
-              <label for="videoSubjectSelect">المادة الدراسية</label>
-              <select id="videoSubjectSelect" class="form-control" required></select>
-            </div>
-            <div class="form-group">
-              <label for="videoUrlInput">رابط فيديو يوتيوب</label>
-              <input type="url" id="videoUrlInput" class="form-control" placeholder="https://www.youtube.com/watch?v=..." required />
-            </div>
-          </div>
-          <div class="form-group">
-            <label for="videoNotesInput">ملاحظات أو وصف مختصر (اختياري)</label>
-            <input type="text" id="videoNotesInput" class="form-control" placeholder="مثال: مراجعة شاملة على المنهج" />
-          </div>
-          <button type="submit" class="btn btn-primary">حفظ ونشر الفيديو</button>
-        </form>
-
-        <hr style="margin: 22px 0; border: 0; border-top: 1px solid var(--border-color);" />
-        <h3 style="font-size: 1rem; margin-bottom: 12px;">الفيديوهات الحالية</h3>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>العنوان</th>
-                <th>المادة</th>
-                <th>التاريخ</th>
-                <th>حذف</th>
-              </tr>
-            </thead>
-            <tbody id="adminVideosBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- إنشاء امتحان شامل -->
-      <div id="adminSectionExams" class="card" style="display: none;">
-        <h2 style="font-size: 1.15rem; margin-bottom: 14px;">إنشاء امتحان أو نموذج شامل</h2>
-        <form id="createExamForm" onsubmit="handleCreateExam(event)">
-          <div class="grid-cards" style="margin-bottom: 14px;">
-            <div class="form-group">
-              <label for="examTitleInput">عنوان الامتحان</label>
-              <input type="text" id="examTitleInput" class="form-control" placeholder="مثال: امتحان شامل على المنهج - Science" required />
-            </div>
-            <div class="form-group">
-              <label for="examSubjectSelect">المادة الدراسية</label>
-              <select id="examSubjectSelect" class="form-control" required></select>
-            </div>
-            <div class="form-group">
-              <label for="examDurationInput">مدة الامتحان (بالدقائق)</label>
-              <input type="number" id="examDurationInput" class="form-control" value="20" min="1" max="300" required />
-            </div>
-          </div>
-
-          <div id="questionDraftsList"></div>
-
-          <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;">
-            <button type="button" class="btn btn-outline" onclick="addQuestionDraft()">+ إضافة سؤال جديد</button>
-            <button type="submit" class="btn btn-success">نشر الامتحان</button>
-          </div>
-        </form>
-
-        <hr style="margin: 22px 0; border: 0; border-top: 1px solid var(--border-color);" />
-        <h3 style="font-size: 1rem; margin-bottom: 12px;">الامتحانات المنشورة</h3>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>العنوان</th>
-                <th>المادة</th>
-                <th>عدد الأسئلة</th>
-                <th>المدة</th>
-                <th>حذف</th>
-              </tr>
-            </thead>
-            <tbody id="adminExamsBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- النتائج وتصدير Excel -->
-      <div id="adminSectionResults" class="card" style="display: none;">
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;">
-          <div>
-            <h2 style="font-size: 1.15rem;">نتائج الطلاب وتصدير Excel</h2>
-            <p style="color: var(--text-muted); font-size: 0.88rem;">جميع محاولات الامتحانات المسجلة برقم تليفون الطالب</p>
-          </div>
-          <button type="button" class="btn btn-success" onclick="exportResultsToExcel()">
-            تصدير النتائج إلى Excel (CSV)
-          </button>
-        </div>
-
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>اسم الطالب</th>
-                <th>رقم التليفون</th>
-                <th>الامتحان</th>
-                <th>المادة</th>
-                <th>الدرجة</th>
-                <th>الحالة</th>
-                <th>التاريخ</th>
-              </tr>
-            </thead>
-            <tbody id="adminResultsBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </main>
-  </section>
-
-  <!-- نافذة تشغيل فيديو يوتيوب -->
-  <div id="videoModal" class="modal-backdrop">
-    <div class="modal-box">
-      <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px;">
-        <h3 id="modalVideoTitle" style="font-size: 1.05rem;"></h3>
-        <button type="button" class="btn btn-danger btn-sm" onclick="closeVideoModal()">إغلاق</button>
-      </div>
-      <div class="video-frame-wrap">
-        <iframe
-          id="youtubePlayerIframe"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowfullscreen
-        ></iframe>
-      </div>
-      <p id="modalVideoNotes" style="color: var(--text-muted); font-size: 0.9rem; margin-top: 12px;"></p>
-    </div>
-  </div>
-
-  <script>
-    const CONFIG = {
-      subjects: [
-        "اللغة العربية",
-        "العلوم",
-        "الدراسات الاجتماعية",
-        "اللغة الإنجليزية",
-        "الرياضيات",
-        "Math",
-        "Science"
-      ],
-      defaultAdmin: {
-        id: "admin-main",
-        name: "مدير المنصة",
-        phone: "01000000000",
-        password: "admin123",
-        role: "admin",
-        active: true
-      },
-      keys: {
-        users: "edu_allinone_users_v1",
-        session: "edu_allinone_session_v1",
-        videos: "edu_allinone_videos_v1",
-        exams: "edu_allinone_exams_v1",
-        attempts: "edu_allinone_attempts_v1"
-      }
-    };
-
-    let activeUser = null;
-    let currentExam = null;
-    let remainingSeconds = 0;
-    let examTimerId = null;
-    let examSubmitted = false;
-    let draftCounter = 0;
-
-    function normalizePhone(rawPhone) {
-      if (!rawPhone) return "";
-      const arabicDigits = "٠١٢٣٤٥٦٧٨٩";
-      let cleaned = String(rawPhone)
-        .replace(/[٠-٩]/g, (d) => String(arabicDigits.indexOf(d)))
-        .replace(/[^\d+]/g, "");
-
-      if (cleaned.startsWith("+20")) cleaned = "0" + cleaned.slice(3);
-      else if (cleaned.startsWith("0020")) cleaned = "0" + cleaned.slice(4);
-      else if (cleaned.startsWith("20") && cleaned.length === 12) cleaned = "0" + cleaned.slice(2);
-      return cleaned;
-    }
-
-    function isValidEgyptianPhone(phone) {
-      return /^01[0125]\d{8}$/.test(normalizePhone(phone));
-    }
-
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
-
-    function readData(key, fallback = []) {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
-      } catch {
-        return fallback;
-      }
-    }
-
-    function writeData(key, val) {
-      try {
-        localStorage.setItem(key, JSON.stringify(val));
-      } catch (e) {
-        console.error(e);
-      }
-    }
-
-    function seedData() {
-      let users = readData(CONFIG.keys.users, null);
-      if (!Array.isArray(users) || users.length === 0) {
-        users = [
-          { ...CONFIG.defaultAdmin },
-          {
-            id: "std-1",
-            name: "أحمد محمود حسن",
-            phone: "01012345678",
-            password: "123",
-            role: "student",
-            active: true,
-            gradeLevel: "الشهادة الإعدادية"
-          }
+<!-- ... existing code ... -->
+        const STORAGE_KEYS = {
+            USERS: 'tafawuq_users_phone_v1',
+            VIDEOS: 'tafawuq_videos_v2',
+            EXAMS: 'tafawuq_exams_v2',
+            RESULTS: 'tafawuq_results_phone_v1',
+            CURRENT_USER: 'tafawuq_session_phone_v1'
+        };
+
+        // 7 Academic Subjects
+        const SUBJECTS = [
+            { id: 'arabic', name: 'اللغة العربية', icon: 'fa-book-open', color: 'emerald' },
+            { id: 'science_ar', name: 'العلوم', icon: 'fa-flask', color: 'cyan' },
+            { id: 'social', name: 'الدراسات الاجتماعية', icon: 'fa-earth-africa', color: 'amber' },
+            { id: 'english', name: 'اللغة الإنجليزية', icon: 'fa-language', color: 'indigo' },
+            { id: 'math_ar', name: 'الرياضيات', icon: 'fa-calculator', color: 'blue' },
+            { id: 'math_en', name: 'Math', icon: 'fa-square-root-variable', color: 'violet' },
+            { id: 'science_en', name: 'Science', icon: 'fa-atom', color: 'teal' }
         ];
-        writeData(CONFIG.keys.users, users);
-      } else if (!users.some((u) => u.role === "admin")) {
-        users.unshift({ ...CONFIG.defaultAdmin });
-        writeData(CONFIG.keys.users, users);
-      }
 
-      if (!localStorage.getItem(CONFIG.keys.videos)) {
-        writeData(CONFIG.keys.videos, [
-          {
-            id: "vid-1",
-            title: "مراجعة نهائية شاملة - النحو والأساليب",
-            subject: "اللغة العربية",
-            youtubeUrl: "https://www.youtube.com/watch?v=jNQXAC9IVRw",
-            notes: "مراجعة على أهم قواعد المنهج وحل نماذج.",
-            createdAt: new Date().toISOString().slice(0, 10)
-          },
-          {
-            id: "vid-2",
-            title: "Final Revision - Algebra & Equations",
-            subject: "Math",
-            youtubeUrl: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
-            notes: "Solving comprehensive model exams.",
-            createdAt: new Date().toISOString().slice(0, 10)
-          }
-        ]);
-      }
-
-      if (!localStorage.getItem(CONFIG.keys.exams)) {
-        writeData(CONFIG.keys.exams, [
-          {
-            id: "exam-1",
-            title: "نموذج امتحان شامل - العلوم",
-            subject: "العلوم",
-            durationMinutes: 15,
-            passScore: 50,
-            questions: [
-              {
-                q: "وحدة قياس القوة في النظام الدولي هي:",
-                options: ["الجول", "النيوتن", "الأوم", "الفولت"],
-                correctIndex: 1
-              },
-              {
-                q: "أي مما يلي يُعد من مصادر الطاقة المتجددة؟",
-                options: ["الفحم", "البترول", "الطاقة الشمسية", "الغاز الطبيعي"],
-                correctIndex: 2
-              }
-            ]
-          }
-        ]);
-      }
-
-      if (!localStorage.getItem(CONFIG.keys.attempts)) {
-        writeData(CONFIG.keys.attempts, [
-          {
-            id: "att-1",
-            studentId: "std-1",
-            studentName: "أحمد محمود حسن",
-            studentPhone: "01012345678",
-            examId: "exam-1",
-            examTitle: "نموذج امتحان شامل - العلوم",
-            subject: "العلوم",
-            score: 100,
-            correctCount: 2,
-            totalQuestions: 2,
-            passed: true,
-            submittedAt: new Date().toISOString()
-          }
-        ]);
-      }
-    }
-
-    function showView(viewId) {
-      document.querySelectorAll(".view-section").forEach((el) => el.classList.remove("active"));
-      const target = document.getElementById(viewId);
-      if (target) target.classList.add("active");
-      updateNavbar();
-    }
-
-    function updateNavbar() {
-      const badge = document.getElementById("navRoleBadge");
-      const actions = document.getElementById("navActions");
-      if (!activeUser) {
-        badge.textContent = "7 مواد دراسية";
-        actions.innerHTML = "";
-        return;
-      }
-
-      if (activeUser.role === "admin") {
-        badge.textContent = "لوحة الأدمن";
-        actions.innerHTML = `
-          <span style="font-size: 0.88rem; font-weight: 700;">${escapeHtml(activeUser.name)} (${escapeHtml(activeUser.phone)})</span>
-          <button type="button" class="btn btn-outline btn-sm" onclick="logout()">تسجيل الخروج</button>
-        `;
-      } else {
-        badge.textContent = "لوحة الطالب";
-        const isExamView = document.getElementById("viewExam").classList.contains("active");
-        actions.innerHTML = `
-          <span style="font-size: 0.88rem; font-weight: 700;">${escapeHtml(activeUser.name)} (${escapeHtml(activeUser.phone)})</span>
-          ${isExamView ? `<button type="button" class="btn btn-outline btn-sm" onclick="leaveExamToDashboard()">لوحة الطالب</button>` : ""}
-          <button type="button" class="btn btn-outline btn-sm" onclick="logout()">تسجيل الخروج</button>
-        `;
-      }
-    }
-
-    /* Auth */
-    function switchAuthMode(mode) {
-      const loginForm = document.getElementById("loginForm");
-      const registerForm = document.getElementById("registerForm");
-      const tabLogin = document.getElementById("tabLoginBtn");
-      const tabRegister = document.getElementById("tabRegisterBtn");
-      hideAuthAlert();
-
-      if (mode === "login") {
-        loginForm.style.display = "block";
-        registerForm.style.display = "none";
-        tabLogin.classList.add("active");
-        tabRegister.classList.remove("active");
-      } else {
-        loginForm.style.display = "none";
-        registerForm.style.display = "block";
-        tabRegister.classList.add("active");
-        tabLogin.classList.remove("active");
-      }
-    }
-
-    function showAuthAlert(msg, type = "error") {
-      const el = document.getElementById("authAlert");
-      el.textContent = msg;
-      el.className = `alert show alert-${type}`;
-    }
-
-    function hideAuthAlert() {
-      const el = document.getElementById("authAlert");
-      if (!el) return;
-      el.textContent = "";
-      el.className = "alert";
-    }
-
-    function handleLogin(e) {
-      e.preventDefault();
-      hideAuthAlert();
-      const phone = normalizePhone(document.getElementById("loginPhone").value);
-      const password = document.getElementById("loginPassword").value;
-
-      if (!isValidEgyptianPhone(phone)) {
-        showAuthAlert("يرجى إدخال رقم تليفون صحيح مكون من 11 رقماً.");
-        return;
-      }
-
-      const users = readData(CONFIG.keys.users, []);
-      const user = users.find((u) => normalizePhone(u.phone) === phone && u.password === password);
-      if (!user) {
-        showAuthAlert("رقم التليفون أو كلمة المرور غير صحيحة.");
-        return;
-      }
-      if (user.active === false) {
-        showAuthAlert("هذا الحساب موقوف مؤقتاً من إدارة المنصة.");
-        return;
-      }
-
-      activeUser = user;
-      writeData(CONFIG.keys.session, { id: user.id });
-      openWorkspaceForUser(user);
-    }
-
-    function handleRegister(e) {
-      e.preventDefault();
-      hideAuthAlert();
-      const name = document.getElementById("regName").value.trim();
-      const phone = normalizePhone(document.getElementById("regPhone").value);
-      const gradeLevel = document.getElementById("regGrade").value.trim();
-      const password = document.getElementById("regPassword").value;
-
-      if (name.length < 3) {
-        showAuthAlert("يرجى كتابة الاسم الكامل بشكل صحيح.");
-        return;
-      }
-      if (!isValidEgyptianPhone(phone)) {
-        showAuthAlert("رقم التليفون غير صحيح. يجب أن يبدأ بـ 010 أو 011 أو 012 أو 015 ومكون من 11 رقماً.");
-        return;
-      }
-      if (password.length < 4) {
-        showAuthAlert("كلمة المرور يجب ألا تقل عن 4 أحرف أو أرقام.");
-        return;
-      }
-
-      const users = readData(CONFIG.keys.users, []);
-      if (users.some((u) => normalizePhone(u.phone) === phone)) {
-        showAuthAlert("رقم التليفون مسجل بالفعل على المنصة.");
-        return;
-      }
-
-      const student = {
-        id: "std-" + Date.now(),
-        name,
-        phone,
-        password,
-        role: "student",
-        active: true,
-        gradeLevel
-      };
-      users.push(student);
-      writeData(CONFIG.keys.users, users);
-
-      activeUser = student;
-      writeData(CONFIG.keys.session, { id: student.id });
-      openWorkspaceForUser(student);
-    }
-
-    function logout() {
-      clearInterval(examTimerId);
-      activeUser = null;
-      localStorage.removeItem(CONFIG.keys.session);
-      showView("viewAuth");
-    }
-
-    function openWorkspaceForUser(user) {
-      if (user.role === "admin") {
-        initAdminView();
-        showView("viewAdmin");
-      } else {
-        initStudentView();
-        showView("viewStudent");
-      }
-    }
-
-    /* Student View */
-    function initStudentView() {
-      const filter = document.getElementById("subjectFilter");
-      filter.innerHTML = `<option value="ALL">كل المواد (7 مواد)</option>` +
-        CONFIG.subjects.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
-      renderStudentContent();
-      renderStudentAttempts();
-    }
-
-    function extractYouTubeId(url) {
-      if (!url) return "";
-      const patterns = [
-        /(?:youtube\.com\/watch\?v=|youtube\.com\/embed\/|youtube\.com\/v\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{11})/,
-        /youtu\.be\/([A-Za-z0-9_-]{11})/,
-        /^([A-Za-z0-9_-]{11})$/
-      ];
-      for (const re of patterns) {
-        const m = String(url).trim().match(re);
-        if (m && m[1]) return m[1];
-      }
-      return "";
-    }
-
-    function renderStudentContent() {
-      const selected = document.getElementById("subjectFilter").value || "ALL";
-      const videosGrid = document.getElementById("studentVideosGrid");
-      const examsGrid = document.getElementById("studentExamsGrid");
-
-      const videos = readData(CONFIG.keys.videos, []);
-      const filteredVideos = selected === "ALL" ? videos : videos.filter((v) => v.subject === selected);
-
-      if (filteredVideos.length === 0) {
-        videosGrid.innerHTML = `<p style="color: var(--text-muted);">لا توجد فيديوهات أو مراجعات لهذه المادة حالياً.</p>`;
-      } else {
-        videosGrid.innerHTML = filteredVideos.map((vid) => {
-          const ytId = extractYouTubeId(vid.youtubeUrl);
-          const thumb = ytId ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg` : "";
-          return `
-            <div class="card" style="margin-bottom: 0; box-shadow: none; background: var(--bg-subtle);">
-              ${thumb ? `<img src="${thumb}" alt="${escapeHtml(vid.title)}" style="width: 100%; height: 155px; object-fit: cover; border-radius: 10px; margin-bottom: 10px;" />` : ""}
-              <span class="subject-chip">${escapeHtml(vid.subject)}</span>
-              <h3 style="font-size: 1rem; margin-bottom: 6px;">${escapeHtml(vid.title)}</h3>
-              <p style="color: var(--text-muted); font-size: 0.86rem; margin-bottom: 12px;">${escapeHtml(vid.notes || "مراجعة / حل نموذج على المنهج")}</p>
-              <button type="button" class="btn btn-primary btn-sm" onclick="openVideoModal('${escapeHtml(vid.id)}')">مشاهدة الفيديو</button>
-            </div>
-          `;
-        }).join("");
-      }
-
-      const exams = readData(CONFIG.keys.exams, []);
-      const filteredExams = selected === "ALL" ? exams : exams.filter((ex) => ex.subject === selected);
-
-      if (filteredExams.length === 0) {
-        examsGrid.innerHTML = `<p style="color: var(--text-muted);">لا توجد امتحانات متاحة لهذه المادة حالياً.</p>`;
-      } else {
-        examsGrid.innerHTML = filteredExams.map((ex) => `
-          <div class="card" style="margin-bottom: 0; box-shadow: none; background: var(--bg-subtle);">
-            <span class="subject-chip">${escapeHtml(ex.subject)}</span>
-            <h3 style="font-size: 1rem; margin-bottom: 6px;">${escapeHtml(ex.title)}</h3>
-            <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 12px;">
-              عدد الأسئلة: ${ex.questions ? ex.questions.length : 0} | المدة: ${ex.durationMinutes || 15} دقيقة
-            </p>
-            <button type="button" class="btn btn-primary btn-sm" onclick="startExam('${escapeHtml(ex.id)}')">بدء الامتحان</button>
-          </div>
-        `).join("");
-      }
-    }
-
-    function openVideoModal(videoId) {
-      const vid = readData(CONFIG.keys.videos, []).find((v) => v.id === videoId);
-      if (!vid) return;
-      const ytId = extractYouTubeId(vid.youtubeUrl);
-      if (!ytId) {
-        alert("رابط فيديو اليوتيوب غير صالح.");
-        return;
-      }
-      document.getElementById("modalVideoTitle").textContent = vid.title;
-      document.getElementById("modalVideoNotes").textContent = vid.notes || "";
-      document.getElementById("youtubePlayerIframe").src = `https://www.youtube.com/embed/${ytId}?rel=0`;
-      document.getElementById("videoModal").classList.add("show");
-    }
-
-    function closeVideoModal() {
-      document.getElementById("youtubePlayerIframe").src = "";
-      document.getElementById("videoModal").classList.remove("show");
-    }
-
-    function renderStudentAttempts() {
-      const tbody = document.getElementById("studentAttemptsBody");
-      const attempts = readData(CONFIG.keys.attempts, []).filter(
-        (a) => a.studentId === activeUser.id || normalizePhone(a.studentPhone) === normalizePhone(activeUser.phone)
-      );
-
-      if (attempts.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">لم تقم بأداء أي امتحان بعد.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = attempts.slice().reverse().map((att) => `
-        <tr>
-          <td>${escapeHtml(att.examTitle)}</td>
-          <td>${escapeHtml(att.subject)}</td>
-          <td><strong>${att.score}%</strong> (${att.correctCount}/${att.totalQuestions})</td>
-          <td><span class="badge ${att.passed ? "badge-success" : "badge-danger"}">${att.passed ? "ناجح" : "يحتاج مراجعة"}</span></td>
-          <td>${new Date(att.submittedAt).toLocaleDateString("ar-EG")}</td>
-        </tr>
-      `).join("");
-    }
-
-    /* Exam View */
-    function startExam(examId) {
-      const exam = readData(CONFIG.keys.exams, []).find((e) => e.id === examId);
-      if (!exam || !Array.isArray(exam.questions) || exam.questions.length === 0) {
-        alert("هذا الامتحان لا يحتوي على أسئلة.");
-        return;
-      }
-
-      currentExam = exam;
-      examSubmitted = false;
-      clearInterval(examTimerId);
-
-      document.getElementById("examSubjectBadge").textContent = exam.subject;
-      document.getElementById("examTitleHeading").textContent = exam.title;
-      document.getElementById("examQuestionsList").style.display = "block";
-      document.getElementById("examSubmitBar").style.display = "block";
-      document.getElementById("examResultBox").style.display = "none";
-
-      document.getElementById("examQuestionsList").innerHTML = exam.questions.map((item, qIdx) => `
-        <div class="question-card">
-          <div class="question-title">س${qIdx + 1}: ${escapeHtml(item.q)}</div>
-          ${item.options.map((opt, oIdx) => `
-            <label class="option-item">
-              <input type="radio" name="q_${qIdx}" value="${oIdx}" />
-              <span>${escapeHtml(opt)}</span>
-            </label>
-          `).join("")}
-        </div>
-      `).join("");
-
-      remainingSeconds = Math.max(1, Number(exam.durationMinutes) || 15) * 60;
-      updateExamTimerDisplay();
-      examTimerId = setInterval(() => {
-        remainingSeconds -= 1;
-        updateExamTimerDisplay();
-        if (remainingSeconds <= 0) {
-          clearInterval(examTimerId);
-          submitExam(true);
-        }
-      }, 1000);
-
-      showView("viewExam");
-    }
-
-    function updateExamTimerDisplay() {
-      const box = document.getElementById("examTimerBox");
-      const m = Math.floor(remainingSeconds / 60);
-      const s = remainingSeconds % 60;
-      box.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-      box.classList.toggle("danger", remainingSeconds <= 60);
-    }
-
-    function submitExam(isAuto) {
-      if (examSubmitted || !currentExam) return;
-      if (!isAuto && !confirm("هل أنت متأكد من تسليم الامتحان الآن؟")) return;
-
-      examSubmitted = true;
-      clearInterval(examTimerId);
-
-      const questions = currentExam.questions || [];
-      let correctCount = 0;
-      questions.forEach((item, qIdx) => {
-        const chosen = document.querySelector(`input[name="q_${qIdx}"]:checked`);
-        if (chosen && Number(chosen.value) === Number(item.correctIndex)) {
-          correctCount += 1;
-        }
-      });
-
-      const totalQuestions = questions.length;
-      const score = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
-      const passed = score >= Number(currentExam.passScore ?? 50);
-
-      const attempts = readData(CONFIG.keys.attempts, []);
-      attempts.push({
-        id: "att-" + Date.now(),
-        studentId: activeUser.id,
-        studentName: activeUser.name,
-        studentPhone: activeUser.phone,
-        examId: currentExam.id,
-        examTitle: currentExam.title,
-        subject: currentExam.subject,
-        score,
-        correctCount,
-        totalQuestions,
-        passed,
-        submittedAt: new Date().toISOString()
-      });
-      writeData(CONFIG.keys.attempts, attempts);
-
-      document.getElementById("examQuestionsList").style.display = "none";
-      document.getElementById("examSubmitBar").style.display = "none";
-
-      const resBox = document.getElementById("examResultBox");
-      resBox.style.display = "block";
-      resBox.innerHTML = `
-        <div class="result-box">
-          <span class="badge ${passed ? "badge-success" : "badge-danger"}" style="margin-bottom: 10px;">
-            ${isAuto ? "تم التسليم تلقائياً لانتهاء الوقت" : passed ? "ناجح" : "يحتاج مراجعة"}
-          </span>
-          <h2 style="font-size: 1.6rem; margin-bottom: 8px;">نتيجتك: ${score}%</h2>
-          <p style="color: var(--text-muted); margin-bottom: 18px;">
-            أجبت بشكل صحيح على ${correctCount} من أصل ${totalQuestions} سؤال.
-          </p>
-          <button type="button" class="btn btn-primary" onclick="leaveExamToDashboard()">العودة إلى لوحة الطالب</button>
-        </div>
-      `;
-    }
-
-    function leaveExamToDashboard() {
-      clearInterval(examTimerId);
-      initStudentView();
-      showView("viewStudent");
-    }
-
-    /* Admin View */
-    function initAdminView() {
-      ["videoSubjectSelect", "examSubjectSelect"].forEach((id) => {
-        const el = document.getElementById(id);
-        el.innerHTML = CONFIG.subjects.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
-      });
-      if (document.getElementById("questionDraftsList").children.length === 0) {
-        addQuestionDraft();
-      }
-      renderStudentsTable();
-      renderAdminVideosTable();
-      renderAdminExamsTable();
-      renderAdminResultsTable();
-    }
-
-    function switchAdminTab(tab) {
-      const map = {
-        students: ["adminSectionStudents", "adminTabStudentsBtn"],
-        videos: ["adminSectionVideos", "adminTabVideosBtn"],
-        exams: ["adminSectionExams", "adminTabExamsBtn"],
-        results: ["adminSectionResults", "adminTabResultsBtn"]
-      };
-      Object.entries(map).forEach(([key, [secId, btnId]]) => {
-        document.getElementById(secId).style.display = key === tab ? "block" : "none";
-        document.getElementById(btnId).className = key === tab ? "btn btn-primary btn-sm" : "btn btn-outline btn-sm";
-      });
-    }
-
-    function renderStudentsTable() {
-      const tbody = document.getElementById("studentsTableBody");
-      const query = (document.getElementById("studentSearchInput")?.value || "").trim().toLowerCase();
-      const status = document.getElementById("studentStatusFilter")?.value || "ALL";
-
-      const students = readData(CONFIG.keys.users, []).filter((u) => u.role === "student");
-      const attempts = readData(CONFIG.keys.attempts, []);
-
-      const filtered = students.filter((st) => {
-        const isActive = st.active !== false;
-        if (status === "ACTIVE" && !isActive) return false;
-        if (status === "BLOCKED" && isActive) return false;
-        if (!query) return true;
-        return (
-          String(st.name || "").toLowerCase().includes(query) ||
-          String(st.phone || "").toLowerCase().includes(query) ||
-          String(st.gradeLevel || "").toLowerCase().includes(query)
-        );
-      });
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-muted);">لا يوجد طلاب مطابقون للبحث.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = filtered.map((st) => {
-        const stAtt = attempts.filter(
-          (a) => a.studentId === st.id || normalizePhone(a.studentPhone) === normalizePhone(st.phone)
-        );
-        const count = stAtt.length;
-        const avg = count > 0 ? Math.round(stAtt.reduce((sum, a) => sum + Number(a.score || 0), 0) / count) : 0;
-        const isActive = st.active !== false;
-
-        return `
-          <tr>
-            <td><strong>${escapeHtml(st.name)}</strong></td>
-            <td style="direction: ltr; text-align: right; font-family: monospace;">${escapeHtml(st.phone)}</td>
-            <td>${escapeHtml(st.gradeLevel || "-")}</td>
-            <td>${count}</td>
-            <td>${count > 0 ? avg + "%" : "-"}</td>
-            <td><span class="badge ${isActive ? "badge-success" : "badge-danger"}">${isActive ? "نشط" : "موقوف"}</span></td>
-            <td style="display: flex; gap: 6px; flex-wrap: wrap;">
-              <button type="button" class="btn btn-outline btn-sm" onclick="inspectStudent('${escapeHtml(st.id)}')">التفاصيل</button>
-              <button type="button" class="btn ${isActive ? "btn-outline" : "btn-success"} btn-sm" onclick="toggleStudentStatus('${escapeHtml(st.id)}')">${isActive ? "إيقاف" : "تفعيل"}</button>
-              <button type="button" class="btn btn-danger btn-sm" onclick="deleteStudent('${escapeHtml(st.id)}')">حذف</button>
-            </td>
-          </tr>
-        `;
-      }).join("");
-    }
-
-    function toggleStudentStatus(studentId) {
-      const users = readData(CONFIG.keys.users, []);
-      const idx = users.findIndex((u) => u.id === studentId);
-      if (idx === -1) return;
-      users[idx].active = users[idx].active === false;
-      writeData(CONFIG.keys.users, users);
-      renderStudentsTable();
-    }
-
-    function deleteStudent(studentId) {
-      if (!confirm("هل أنت متأكد من حذف حساب هذا الطالب نهائياً؟")) return;
-      const users = readData(CONFIG.keys.users, []).filter((u) => u.id !== studentId);
-      writeData(CONFIG.keys.users, users);
-      document.getElementById("studentDetailPanel").style.display = "none";
-      renderStudentsTable();
-    }
-
-    function inspectStudent(studentId) {
-      const st = readData(CONFIG.keys.users, []).find((u) => u.id === studentId);
-      if (!st) return;
-      const attempts = readData(CONFIG.keys.attempts, []).filter(
-        (a) => a.studentId === st.id || normalizePhone(a.studentPhone) === normalizePhone(st.phone)
-      );
-
-      const panel = document.getElementById("studentDetailPanel");
-      panel.style.display = "block";
-      panel.innerHTML = `
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
-          <h3 style="font-size: 1.05rem;">ملف الطالب: ${escapeHtml(st.name)} (${escapeHtml(st.phone)})</h3>
-          <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('studentDetailPanel').style.display='none'">إخفاء</button>
-        </div>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;">
-          <input type="text" id="newStudentPassInput" class="form-control" style="width: 220px;" placeholder="كلمة مرور جديدة..." />
-          <button type="button" class="btn btn-primary btn-sm" onclick="updateStudentPassword('${escapeHtml(st.id)}')">تحديث كلمة المرور</button>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>الامتحان</th>
-                <th>المادة</th>
-                <th>الدرجة</th>
-                <th>الحالة</th>
-                <th>التاريخ</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${
-                attempts.length === 0
-                  ? `<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">لا توجد محاولات مسجلة.</td></tr>`
-                  : attempts.map((a) => `
-                    <tr>
-                      <td>${escapeHtml(a.examTitle)}</td>
-                      <td>${escapeHtml(a.subject)}</td>
-                      <td><strong>${a.score}%</strong> (${a.correctCount}/${a.totalQuestions})</td>
-                      <td><span class="badge ${a.passed ? "badge-success" : "badge-danger"}">${a.passed ? "ناجح" : "يحتاج مراجعة"}</span></td>
-                      <td>${new Date(a.submittedAt).toLocaleDateString("ar-EG")}</td>
-                    </tr>
-                  `).join("")
-              }
-            </tbody>
-          </table>
-        </div>
-      `;
-    }
-
-    function updateStudentPassword(studentId) {
-      const inp = document.getElementById("newStudentPassInput");
-      const val = (inp?.value || "").trim();
-      if (val.length < 4) {
-        alert("كلمة المرور يجب ألا تقل عن 4 أحرف أو أرقام.");
-        return;
-      }
-      const users = readData(CONFIG.keys.users, []);
-      const idx = users.findIndex((u) => u.id === studentId);
-      if (idx === -1) return;
-      users[idx].password = val;
-      writeData(CONFIG.keys.users, users);
-      inp.value = "";
-      alert("تم تحديث كلمة مرور الطالب.");
-    }
-
-    function handleAddVideo(e) {
-      e.preventDefault();
-      const title = document.getElementById("videoTitleInput").value.trim();
-      const subject = document.getElementById("videoSubjectSelect").value;
-      const youtubeUrl = document.getElementById("videoUrlInput").value.trim();
-      const notes = document.getElementById("videoNotesInput").value.trim();
-
-      if (!extractYouTubeId(youtubeUrl)) {
-        alert("يرجى إدخال رابط يوتيوب صحيح.");
-        return;
-      }
-
-      const videos = readData(CONFIG.keys.videos, []);
-      videos.push({
-        id: "vid-" + Date.now(),
-        title,
-        subject,
-        youtubeUrl,
-        notes,
-        createdAt: new Date().toISOString().slice(0, 10)
-      });
-      writeData(CONFIG.keys.videos, videos);
-      document.getElementById("addVideoForm").reset();
-      renderAdminVideosTable();
-      alert("تم إضافة الفيديو بنجاح.");
-    }
-
-    function renderAdminVideosTable() {
-      const tbody = document.getElementById("adminVideosBody");
-      const videos = readData(CONFIG.keys.videos, []);
-      if (videos.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--text-muted);">لا توجد فيديوهات مضافة.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = videos.map((v) => `
-        <tr>
-          <td>${escapeHtml(v.title)}</td>
-          <td>${escapeHtml(v.subject)}</td>
-          <td>${escapeHtml(v.createdAt || "-")}</td>
-          <td><button type="button" class="btn btn-danger btn-sm" onclick="deleteVideo('${escapeHtml(v.id)}')">حذف</button></td>
-        </tr>
-      `).join("");
-    }
-
-    function deleteVideo(id) {
-      if (!confirm("هل تريد حذف هذا الفيديو؟")) return;
-      writeData(CONFIG.keys.videos, readData(CONFIG.keys.videos, []).filter((v) => v.id !== id));
-      renderAdminVideosTable();
-    }
-
-    function addQuestionDraft() {
-      draftCounter += 1;
-      const container = document.getElementById("questionDraftsList");
-      const div = document.createElement("div");
-      div.className = "card";
-      div.style.background = "var(--bg-subtle)";
-      div.style.boxShadow = "none";
-      div.dataset.qDraft = String(draftCounter);
-      div.innerHTML = `
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-          <strong>سؤال رقم ${container.children.length + 1}</strong>
-          <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.parentElement.remove()">إزالة</button>
-        </div>
-        <div class="form-group">
-          <input type="text" class="form-control q-text" placeholder="نص السؤال..." required />
-        </div>
-        <div class="grid-cards">
-          <input type="text" class="form-control q-opt" placeholder="الاختيار الأول" required />
-          <input type="text" class="form-control q-opt" placeholder="الاختيار الثاني" required />
-          <input type="text" class="form-control q-opt" placeholder="الاختيار الثالث" required />
-          <input type="text" class="form-control q-opt" placeholder="الاختيار الرابع" required />
-        </div>
-        <div class="form-group" style="margin-top: 10px; margin-bottom: 0;">
-          <label>الإجابة الصحيحة</label>
-          <select class="form-control q-correct">
-            <option value="0">الاختيار الأول</option>
-            <option value="1">الاختيار الثاني</option>
-            <option value="2">الاختيار الثالث</option>
-            <option value="3">الاختيار الرابع</option>
-          </select>
-        </div>
-      `;
-      container.appendChild(div);
-    }
-
-    function handleCreateExam(e) {
-      e.preventDefault();
-      const title = document.getElementById("examTitleInput").value.trim();
-      const subject = document.getElementById("examSubjectSelect").value;
-      const durationMinutes = Math.max(1, Number(document.getElementById("examDurationInput").value) || 20);
-      const cards = Array.from(document.querySelectorAll("#questionDraftsList [data-q-draft]"));
-
-      if (cards.length === 0) {
-        alert("أضف سؤالاً واحداً على الأقل.");
-        return;
-      }
-
-      const questions = cards.map((card) => ({
-        q: card.querySelector(".q-text").value.trim(),
-        options: Array.from(card.querySelectorAll(".q-opt")).map((i) => i.value.trim()),
-        correctIndex: Number(card.querySelector(".q-correct").value) || 0
-      }));
-
-      const exams = readData(CONFIG.keys.exams, []);
-      exams.push({
-        id: "exam-" + Date.now(),
-        title,
-        subject,
-        durationMinutes,
-        passScore: 50,
-        questions
-      });
-      writeData(CONFIG.keys.exams, exams);
-
-      document.getElementById("createExamForm").reset();
-      document.getElementById("questionDraftsList").innerHTML = "";
-      addQuestionDraft();
-      renderAdminExamsTable();
-      alert("تم نشر الامتحان بنجاح.");
-    }
-
-    function renderAdminExamsTable() {
-      const tbody = document.getElementById("adminExamsBody");
-      const exams = readData(CONFIG.keys.exams, []);
-      if (exams.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">لا توجد امتحانات منشورة.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = exams.map((ex) => `
-        <tr>
-          <td>${escapeHtml(ex.title)}</td>
-          <td>${escapeHtml(ex.subject)}</td>
-          <td>${ex.questions ? ex.questions.length : 0}</td>
-          <td>${ex.durationMinutes || 15} دقيقة</td>
-          <td><button type="button" class="btn btn-danger btn-sm" onclick="deleteExam('${escapeHtml(ex.id)}')">حذف</button></td>
-        </tr>
-      `).join("");
-    }
-
-    function deleteExam(id) {
-      if (!confirm("هل تريد حذف هذا الامتحان؟")) return;
-      writeData(CONFIG.keys.exams, readData(CONFIG.keys.exams, []).filter((e) => e.id !== id));
-      renderAdminExamsTable();
-    }
-
-    function renderAdminResultsTable() {
-      const tbody = document.getElementById("adminResultsBody");
-      const attempts = readData(CONFIG.keys.attempts, []);
-      if (attempts.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-muted);">لا توجد نتائج مسجلة حتى الآن.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = attempts.slice().reverse().map((a) => `
-        <tr>
-          <td>${escapeHtml(a.studentName)}</td>
-          <td style="direction: ltr; text-align: right; font-family: monospace;">${escapeHtml(a.studentPhone)}</td>
-          <td>${escapeHtml(a.examTitle)}</td>
-          <td>${escapeHtml(a.subject)}</td>
-          <td><strong>${a.score}%</strong> (${a.correctCount}/${a.totalQuestions})</td>
-          <td><span class="badge ${a.passed ? "badge-success" : "badge-danger"}">${a.passed ? "ناجح" : "يحتاج مراجعة"}</span></td>
-          <td>${new Date(a.submittedAt).toLocaleDateString("ar-EG")}</td>
-        </tr>
-      `).join("");
-    }
-
-    function exportResultsToExcel() {
-      const attempts = readData(CONFIG.keys.attempts, []);
-      if (attempts.length === 0) {
-        alert("لا توجد نتائج لتصديرها.");
-        return;
-      }
-
-      const headers = ["اسم الطالب", "رقم التليفون", "الامتحان", "المادة", "الدرجة (%)", "الإجابات الصحيحة", "إجمالي الأسئلة", "الحالة", "التاريخ"];
-      const rows = attempts.map((a) => [
-        a.studentName,
-        a.studentPhone,
-        a.examTitle,
-        a.subject,
-        a.score,
-        a.correctCount,
-        a.totalQuestions,
-        a.passed ? "ناجح" : "يحتاج مراجعة",
-        new Date(a.submittedAt).toLocaleDateString("ar-EG")
-      ]);
-
-      const csv = "\uFEFF" + [headers, ...rows]
-        .map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(","))
-        .join("\n");
-
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `exam-results-${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-    }
-
-    (function boot() {
-      seedData();
-      const session = readData(CONFIG.keys.session, null);
-      if (session && session.id) {
-        const users = readData(CONFIG.keys.users, []);
-        const found = users.find((u) => u.id === session.id && u.active !== false);
-        if (found) {
-          activeUser = found;
-          openWorkspaceForUser(found);
-          return;
-        }
-      }
-      showView("viewAuth");
-    })();
-  </script>
+        // Default Admin (Owner) & Rich Sample Students (Phone-based identity)
+<!-- ... existing code ... -->
+            state: {
+                currentUser: null,
+                currentView: 'auth',
+                authMode: 'login',
+                selectedSubject: 'all',
+                studentTab: 'videos',
+                activeVideoId: null,
+                activeExamId: null,
+                examState: {
+                    answers: {},
+                    timeLeft: 0,
+                    timerInterval: null,
+                    lastResult: null
+                },
+                users: [],
+                videos: [],
+                exams: [],
+                results: [],
+                adminTab: 'manage',       // 'manage' | 'students' | 'add-video' | 'add-exam' | 'results' | 'staff'
+                resultsSubjectFilter: 'all',
+                draftQuestions: [],
+                studentSearchQuery: '',
+                studentStatusFilter: 'all', // 'all' | 'active' | 'suspended'
+                studentSubjectFilter: 'all',
+                selectedStudentIdForDrawer: null,
+                editingStudentPasswordId: null
+            },
+<!-- ... existing code ... -->
+            setResultsFilter(subjectId) {
+                this.state.resultsSubjectFilter = subjectId;
+                this.render();
+            },
+
+            exportResultsCSV() {
+                const filtered = this.state.resultsSubjectFilter === 'all'
+                    ? this.state.results
+                    : this.state.results.filter(r => r.subjectId === this.state.resultsSubjectFilter);
+
+                if (!filtered || filtered.length === 0) {
+                    Utils.toast('لا توجد نتائج لتصديرها', 'warning');
+                    return;
+                }
+
+                const headers = ['اسم الطالب', 'رقم الهاتف', 'المادة', 'الامتحان', 'الدرجة', 'الدرجة الكلية', 'النسبة المئوية', 'التاريخ', 'ملاحظات'];
+                const escapeCsv = (val) => {
+                    const str = String(val ?? '').replace(/"/g, '""');
+                    return `"${str}"`;
+                };
+
+                const rows = filtered.map(r => [
+                    r.userName,
+                    r.userPhone || '',
+                    Utils.getSubject(r.subjectId).name,
+                    r.examTitle,
+                    r.score,
+                    r.total,
+                    `${r.percentage}%`,
+                    r.date,
+                    r.adminNote || ''
+                ]);
+
+                const csvContent = '\uFEFF' + [headers, ...rows].map(row => row.map(escapeCsv).join(',')).join('\n');
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.setAttribute('download', `results_${new Date().toISOString().slice(0, 10)}.csv`);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                Utils.toast('تم تصدير ملف النتائج بنجاح', 'success');
+            },
+
+            // ========================================================================
+            // ADMIN STUDENTS MANAGEMENT ACTIONS
+<!-- ... existing code ... -->
+                                    <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md hover:shadow-lg transition">
+                                        ${isLogin ? 'دخول إلى المنصة' : 'إنشاء حساب الطالب برقم الهاتف'}
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>`;
+                },
+
+                // 2. STUDENT DASHBOARD (Videos & Comprehensive Exams Across 7 Subjects)
+                studentDashboard() {
+                    const user = app.state.currentUser;
+                    const tab = app.state.studentTab || 'videos';
+                    const subFilter = app.state.selectedSubject || 'all';
+
+                    const filteredVideos = subFilter === 'all'
+                        ? app.state.videos
+                        : app.state.videos.filter(v => v.subjectId === subFilter);
+
+                    const filteredExams = subFilter === 'all'
+                        ? app.state.exams
+                        : app.state.exams.filter(e => e.subjectId === subFilter);
+
+                    const myResults = app.state.results.filter(r => r.userId === user.id);
+
+                    return `
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full fade-in">
+                        <!-- Welcome Banner -->
+                        <div class="bg-gradient-to-l from-indigo-600 via-indigo-700 to-violet-700 rounded-3xl p-6 sm:p-8 text-white shadow-lg mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                            <div>
+                                <span class="inline-block text-xs font-bold bg-white/20 px-3 py-1 rounded-full mb-2">لوحة الطالب</span>
+                                <h1 class="text-2xl sm:text-3xl font-extrabold">أهلاً بك، ${user.name}</h1>
+                                <p class="text-indigo-100 text-xs sm:text-sm mt-1">شاهد المراجعات وحل النماذج الشاملة في جميع المواد الدراسية</p>
+                            </div>
+                            <div class="flex items-center gap-4 bg-white/10 backdrop-blur-sm p-4 rounded-2xl border border-white/15">
+                                <div class="text-center px-2">
+                                    <div class="text-xl font-extrabold">${myResults.length}</div>
+                                    <div class="text-[11px] text-indigo-100">امتحانات محلولة</div>
+                                </div>
+                                <div class="h-8 border-r border-white/20"></div>
+                                <div class="text-center px-2">
+                                    <div class="text-xl font-extrabold">${app.state.videos.length}</div>
+                                    <div class="text-[11px] text-indigo-100">فيديوهات مراجعة</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Student Navigation Tabs -->
+                        <div class="flex flex-wrap gap-2 mb-6 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">
+                            <button onclick="app.setStudentTab('videos')" 
+                                class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 ${tab === 'videos' ? 'bg-rose-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100'}">
+                                <i class="fa-brands fa-youtube"></i>
+                                الفيديوهات والمراجعات (${app.state.videos.length})
+                            </button>
+                            <button onclick="app.setStudentTab('exams')" 
+                                class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 ${tab === 'exams' ? 'bg-indigo-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100'}">
+                                <i class="fa-solid fa-file-signature"></i>
+                                الامتحانات والنماذج الشاملة (${app.state.exams.length})
+                            </button>
+                            <button onclick="app.setStudentTab('results')" 
+                                class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 ${tab === 'results' ? 'bg-emerald-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100'}">
+                                <i class="fa-solid fa-award"></i>
+                                درجاتي وسجل المحاولات (${myResults.length})
+                            </button>
+                        </div>
+
+                        ${tab !== 'results' ? app.renderSubjectFilterBar(subFilter, 'app.setSubjectFilter') : ''}
+
+                        ${tab === 'videos' ? `
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                ${filteredVideos.length === 0 ? `
+                                    <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-400">
+                                        لا توجد فيديوهات أو مراجعات متاحة لهذه المادة حالياً.
+                                    </div>
+                                ` : filteredVideos.map(v => `
+                                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col">
+                                        <div class="relative aspect-video bg-slate-900 cursor-pointer group" onclick="app.navigate('video', { videoId: '${v.id}' })">
+                                            <img src="https://img.youtube.com/vi/${v.youtubeId}/hqdefault.jpg" alt="${v.title}"
+                                                onerror="this.src='https://placehold.co/640x360/1e293b/ffffff?text=Video'"
+                                                class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                                            <div class="absolute inset-0 bg-black/30 group-hover:bg-black/20 transition flex items-center justify-center">
+                                                <div class="w-14 h-14 rounded-full bg-rose-600 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition">
+                                                    <i class="fa-solid fa-play text-xl mr-0.5"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="p-5 flex-grow flex flex-col justify-between">
+                                            <div>
+                                                <div class="flex items-center justify-between gap-2 mb-2">
+                                                    ${Utils.getSubjectBadgeHTML(v.subjectId)}
+                                                    <span class="text-[11px] font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">${v.category}</span>
+                                                </div>
+                                                <h3 class="font-extrabold text-slate-900 text-base mb-1.5 line-clamp-1">${v.title}</h3>
+                                                <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed">${v.description || ''}</p>
+                                            </div>
+                                            <button onclick="app.navigate('video', { videoId: '${v.id}' })" 
+                                                class="mt-4 w-full py-2.5 bg-slate-900 hover:bg-indigo-600 text-white font-bold rounded-xl text-xs transition flex items-center justify-center gap-2">
+                                                <i class="fa-solid fa-circle-play"></i>
+                                                مشاهدة الفيديو الآن
+                                            </button>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+
+                        ${tab === 'exams' ? `
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                ${filteredExams.length === 0 ? `
+                                    <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-400">
+                                        لا توجد امتحانات أو نماذج شاملة متاحة لهذه المادة حالياً.
+                                    </div>
+                                ` : filteredExams.map(ex => {
+                                    const prevRes = myResults.find(r => r.examId === ex.id);
+                                    return `
+                                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition p-6 flex flex-col justify-between">
+                                        <div>
+                                            <div class="flex items-center justify-between gap-2 mb-3">
+                                                ${Utils.getSubjectBadgeHTML(ex.subjectId)}
+                                                ${prevRes ? `<span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full ${prevRes.percentage >= 50 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">آخر درجة: ${prevRes.percentage}%</span>` : ''}
+                                            </div>
+                                            <h3 class="font-extrabold text-slate-900 text-base mb-2">${ex.title}</h3>
+                                            <p class="text-xs text-slate-500 mb-4 leading-relaxed">${ex.description || 'نموذج اختبار شامل على المنهج.'}</p>
+                                            <div class="flex items-center gap-4 text-xs font-bold text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100 mb-4">
+                                                <span><i class="fa-regular fa-clock text-indigo-600 ml-1"></i>${ex.durationMinutes} دقيقة</span>
+                                                <span><i class="fa-solid fa-list-ol text-indigo-600 ml-1"></i>${ex.questions.length} أسئلة</span>
+                                            </div>
+                                        </div>
+                                        <button onclick="app.startExam('${ex.id}')" 
+                                            class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs sm:text-sm transition shadow-sm flex items-center justify-center gap-2">
+                                            <i class="fa-solid fa-play"></i>
+                                            ${prevRes ? 'إعادة أداء الامتحان' : 'بدء الامتحان الآن'}
+                                        </button>
+                                    </div>`;
+                                }).join('')}
+                            </div>
+                        ` : ''}
+
+                        ${tab === 'results' ? `
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                                <div class="p-5 border-b border-slate-100">
+                                    <h3 class="font-extrabold text-base text-slate-900">سجل درجاتي في الامتحانات</h3>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-right border-collapse">
+                                        <thead>
+                                            <tr class="bg-slate-50 text-slate-600 text-xs font-bold border-b border-slate-200">
+                                                <th class="py-3.5 px-4">المادة</th>
+                                                <th class="py-3.5 px-4">الامتحان</th>
+                                                <th class="py-3.5 px-4">الدرجة</th>
+                                                <th class="py-3.5 px-4">النسبة</th>
+                                                <th class="py-3.5 px-4">التاريخ</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-slate-100 text-sm">
+                                            ${myResults.length === 0 ? `
+                                                <tr><td colspan="5" class="py-8 text-center text-slate-400">لم تقم بأداء أي امتحان بعد.</td></tr>
+                                            ` : myResults.map(r => `
+                                                <tr class="hover:bg-slate-50">
+                                                    <td class="py-3.5 px-4">${Utils.getSubjectBadgeHTML(r.subjectId)}</td>
+                                                    <td class="py-3.5 px-4 font-bold text-slate-800">${r.examTitle}</td>
+                                                    <td class="py-3.5 px-4 font-bold">${r.score} / ${r.total}</td>
+                                                    <td class="py-3.5 px-4">
+                                                        <span class="px-2.5 py-1 rounded-full text-xs font-bold ${r.percentage >= 50 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${r.percentage}%</span>
+                                                    </td>
+                                                    <td class="py-3.5 px-4 text-xs text-slate-400">${r.date}</td>
+                                                </tr>
+                                            `).join('')}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>`;
+                },
+
+                // 3. VIDEO VIEWER
+                videoViewer() {
+                    const video = app.state.videos.find(v => v.id === app.state.activeVideoId);
+                    if (!video) {
+                        return `<div class="max-w-4xl mx-auto p-8 text-center">
+                            <p class="text-slate-500 mb-4">الفيديو غير موجود.</p>
+                            <button onclick="app.navigate('dashboard')" class="px-5 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-bold">العودة للرئيسية</button>
+                        </div>`;
+                    }
+
+                    return `
+                    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-8 w-full fade-in">
+                        <button onclick="app.navigate('dashboard')" class="mb-5 inline-flex items-center gap-2 text-sm font-bold text-slate-600 hover:text-indigo-600 transition">
+                            <i class="fa-solid fa-arrow-right"></i>
+                            العودة إلى القائمة
+                        </button>
+
+                        <div class="bg-white rounded-3xl border border-slate-200 shadow-md overflow-hidden">
+                            <div class="aspect-video bg-black">
+                                <iframe class="w-full h-full" 
+                                    src="https://www.youtube.com/embed/${video.youtubeId}?rel=0" 
+                                    title="${video.title}" frameborder="0" 
+                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                                    allowfullscreen></iframe>
+                            </div>
+                            <div class="p-6 sm:p-8">
+                                <div class="flex flex-wrap items-center gap-2 mb-3">
+                                    ${Utils.getSubjectBadgeHTML(video.subjectId)}
+                                    <span class="text-xs font-bold bg-slate-100 text-slate-700 px-3 py-1 rounded-full">${video.category}</span>
+                                    <span class="text-xs text-slate-400 mr-auto"><i class="fa-regular fa-calendar ml-1"></i>${video.createdAt}</span>
+                                </div>
+                                <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 mb-3">${video.title}</h1>
+                                <p class="text-sm text-slate-600 leading-relaxed whitespace-pre-line">${video.description || 'لا يوجد وصف إضافي لهذا الفيديو.'}</p>
+                            </div>
+                        </div>
+                    </div>`;
+                },
+<!-- ... existing code ... -->
+                        <!-- Admin 6 Navigation Tabs -->
+<!-- ... existing code ... -->
+        // Boot the application on window load
+        window.addEventListener('DOMContentLoaded', () => app.init());
+    </script>
 </body>
 </html>
