@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تسجيل الدخول - المنصة التعليمية</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <div class="brand">
+        <span>منصة التفوق التعليمية</span>
+        <span class="brand-badge">7 مواد دراسية</span>
+      </div>
+    </div>
+  </nav>
+
+  <main class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-header">
+        <h1>أهلاً بك في المنصة</h1>
+        <p>سجل دخولك أو أنشئ حساب طالب جديد باستخدام رقم التليفون</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="tabLogin" onclick="switchAuthMode('login')">
+          تسجيل الدخول
+        </button>
+        <button type="button" class="auth-tab" id="tabRegister" onclick="switchAuthMode('register')">
+          حساب طالب جديد
+        </button>
+      </div>
+
+      <div id="authAlert" class="alert"></div>
+
+      <!-- نموذج تسجيل الدخول (للطلاب والأدمن برقم التليفون وكلمة المرور) -->
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label for="loginPhone">رقم التليفون</label>
+          <input
+            type="tel"
+            id="loginPhone"
+            class="form-control phone-input"
+            placeholder="01012345678"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="loginPassword">كلمة المرور</label>
+          <input
+            type="password"
+            id="loginPassword"
+            class="form-control"
+            placeholder="أدخل كلمة المرور"
+            required
+          />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">دخول إلى المنصة</button>
+      </form>
+
+      <!-- نموذج إنشاء حساب جديد (للطلاب فقط برقم التليفون) -->
+      <form id="registerForm" style="display: none;" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label for="regName">الاسم الكامل للطالب</label>
+          <input
+            type="text"
+            id="regName"
+            class="form-control"
+            placeholder="مثال: محمد أحمد السيد"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="regPhone">رقم التليفون</label>
+          <input
+            type="tel"
+            id="regPhone"
+            class="form-control phone-input"
+            placeholder="010xxxxxxxx"
+            required
+          />
+          <div class="help-text">مطلوب رقم موبايل مصري صحيح (11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015)</div>
+        </div>
+
+        <div class="form-group">
+          <label for="regGrade">الصف الدراسي</label>
+          <input
+            type="text"
+            id="regGrade"
+            class="form-control"
+            placeholder="مثال: الصف الثالث الإعدادي"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="regPassword">كلمة المرور</label>
+          <input
+            type="password"
+            id="regPassword"
+            class="form-control"
+            placeholder="اختر كلمة مرور (4 أحرف أو أرقام على الأقل)"
+            minlength="4"
+            required
+          />
+        </div>
+
+        <button type="submit" class="btn btn-success btn-block">إنشاء حساب طالب</button>
+      </form>
+    </div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>
