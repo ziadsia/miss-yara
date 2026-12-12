@@ -2271,35 +2271,52 @@
                   </button>
                 </div>
 
-                <div class="overflow-x-auto">
-                  <table class="w-full text-right border-collapse">
-                    <thead>
-                      <tr class="bg-slate-50 text-slate-600 text-xs font-bold border-b border-slate-200">
-                        <th class="py-3 px-3">الطالب</th>
-                        <th class="py-3 px-3">رقم الهاتف</th>
-                        <th class="py-3 px-3">الصف</th>
-                        <th class="py-3 px-3">المادة</th>
-                        <th class="py-3 px-3">الامتحان</th>
-                        <th class="py-3 px-3">الدرجة</th>
-                        <th class="py-3 px-3">التاريخ</th>
-                      </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
-                      ${filteredResults.length === 0 ? `
-                        <tr><td colspan="7" class="py-6 text-center text-slate-400">لا توجد نتائج مسجلة.</td></tr>
-                      ` : filteredResults.map((r) => `
-                        <tr class="hover:bg-slate-50">
-                          <td class="py-3 px-3 font-bold text-slate-900">${Utils.escape(r.userName)}</td>
-                          <td class="py-3 px-3 font-mono" dir="ltr">${Utils.escape(r.userPhone || '-')}</td>
-                          <td class="py-3 px-3">${Utils.escape(r.gradeLevel || '-')}</td>
-                          <td class="py-3 px-3">${Utils.getSubjectBadgeHTML(r.subjectId)}</td>
-                          <td class="py-3 px-3">${Utils.escape(r.examTitle)}</td>
-                          <td class="py-3 px-3 font-extrabold ${r.percentage >= 50 ? 'text-emerald-700' : 'text-rose-700'}">${r.percentage}% (${r.score}/${r.total})</td>
-                          <td class="py-3 px-3 text-xs text-slate-400">${Utils.escape(r.date)}</td>
-                        </tr>
-                      `).join('')}
-                    </tbody>
-                  </table>
+                <div class="space-y-3">
+                  ${filteredResults.length === 0 ? `
+                    <div class="py-8 text-center text-xs sm:text-sm text-slate-400 bg-slate-50 rounded-2xl border border-slate-100">
+                      لا توجد نتائج مسجلة.
+                    </div>
+                  ` : filteredResults.map((r) => {
+                    const hasDetails = Array.isArray(r.details) && r.details.length > 0;
+                    const wrongCount = hasDetails ? r.details.filter((d) => !d.isCorrect).length : 0;
+                    return `
+                      <details class="group rounded-2xl border border-slate-200 bg-slate-50/60 hover:bg-slate-50 transition overflow-hidden">
+                        <summary class="list-none cursor-pointer p-4 flex flex-wrap items-center justify-between gap-3">
+                          <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                              <span class="font-extrabold text-sm text-slate-900">${Utils.escape(r.userName)}</span>
+                              <span class="font-mono text-xs text-slate-500" dir="ltr">${Utils.escape(r.userPhone || '-')}</span>
+                              ${r.gradeLevel ? `<span class="text-[11px] font-bold bg-white border border-slate-200 text-slate-600 px-2 py-0.5 rounded-full">${Utils.escape(r.gradeLevel)}</span>` : ''}
+                              ${Utils.getSubjectBadgeHTML(r.subjectId)}
+                            </div>
+                            <div class="text-xs font-bold text-slate-700">
+                              الامتحان: <span class="text-slate-900">${Utils.escape(r.examTitle)}</span>
+                              <span class="text-slate-400 font-normal mx-1">•</span>
+                              <span class="text-xs text-slate-400 font-normal">${Utils.escape(r.date)}</span>
+                            </div>
+                          </div>
+
+                          <div class="flex items-center gap-3">
+                            ${hasDetails ? `<span class="text-[11px] font-bold text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-full">أخطاء: ${wrongCount}</span>` : ''}
+                            <span class="px-3 py-1 rounded-full text-xs font-extrabold ${r.percentage >= 50 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                              ${r.percentage}% (${r.score}/${r.total})
+                            </span>
+                            <span class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-indigo-700 inline-flex items-center gap-1.5">
+                              <i class="fa-solid fa-clipboard-list"></i>
+                              <span>عرض إجابات الطالب</span>
+                            </span>
+                          </div>
+                        </summary>
+
+                        <div class="px-4 pb-4 pt-1 bg-white border-t border-slate-200">
+                          <div class="text-xs font-extrabold text-slate-800 pt-2">
+                            ورقة إجابات الطالب (${Utils.escape(r.userName)}) — ${Utils.escape(r.examTitle)}
+                          </div>
+                          ${app.renderExamPaperHTML(r)}
+                        </div>
+                      </details>
+                    `;
+                  }).join('')}
                 </div>
               </div>
             ` : ''}
