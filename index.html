@@ -75,10 +75,20 @@
       gradeLevel: 'الإدارة'
     };
 
-    async function callApiPost(payload) {
+    async function callApiPost(payload, fireAndForget = false) {
       try {
+        if (fireAndForget) {
+          await fetch(API_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          return { ok: true };
+        }
         const res = await fetch(API_URL, {
           method: 'POST',
+          redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
@@ -173,9 +183,9 @@
           if (sc.textContent && sc.textContent.trim()) scriptTexts.push(sc.textContent);
         });
         if (!scriptTexts.length && rawHtml) {
-          const matches = String(rawHtml).match(/<script\b[^>]*>([\s\S]*?)<\/script>/gi) || [];
+          const matches = String(rawHtml).match(/<script [^>]*>([\s\S]*?)<\/script>/gi) || [];
           matches.forEach((m) => {
-            const inner = m.replace(/^<script\b[^>]*>/i, '').replace(/<\/script>$/i, '');
+            const inner = m.replace(/^<script [^>]*>/i, '').replace(/<\/script>$/i, '');
             if (inner.trim()) scriptTexts.push(inner);
           });
         }
@@ -236,7 +246,8 @@
 
           if (!qText) {
             const firstOpt = optEls[0];
-            const rawLines = block.textContent.split('\n').map((l) => l.trim()).filter(Boolean);
+            const rawLines = block.textContent.split('
+').map((l) => l.trim()).filter(Boolean);
             const optSet = new Set(optEls.map((o) => o.textContent.trim()));
             qText = rawLines.find((l) => !optSet.has(l) && (!firstOpt || !firstOpt.textContent.includes(l))) || '';
           }
@@ -361,6 +372,7 @@
         activeVideoId: null,
         videoFallbackToIframe: false,
         activeExamId: null,
+        reviewResultId: null,
         examState: {
           answers: {},
           timeLeft: 0,
@@ -420,7 +432,7 @@
       },
 
       async pushAdminStateToCloud() {
-        const adminPassword = sessionStorage.getItem(STORAGE_KEYS.ADMIN_PASS) || '';
+        const adminPassword = localStorage.getItem(STORAGE_KEYS.ADMIN_PASS) || sessionStorage.getItem(STORAGE_KEYS.ADMIN_PASS) || '';
         if (!adminPassword) {
           Utils.toast('يرجى إعادة تسجيل الدخول كأدمن للمزامنة السحابية', 'warning');
           return false;
@@ -526,7 +538,34 @@
           this.state.videoFallbackToIframe = false;
         }
         if (params.examId) this.state.activeExamId = params.examId;
+        if (params.resultId) this.state.reviewResultId = params.resultId;
         this.state.currentView = view;
+        this.render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+
+      hasStudentTakenExam(examId) {
+        const user = this.state.currentUser;
+        if (!user || user.role === 'admin') return false;
+        return this.state.results.some((r) => r.userId === user.id && r.examId === examId);
+      },
+
+      getStudentExamResult(examId) {
+        const user = this.state.currentUser;
+        if (!user) return null;
+        return this.state.results.find((r) => r.userId === user.id && r.examId === examId) || null;
+      },
+
+      openStudentReview(resultId) {
+        const user = this.state.currentUser;
+        if (!user) return;
+        const found = this.state.results.find((r) => r.id === resultId && r.userId === user.id);
+        if (!found) {
+          Utils.toast('تعذر العثور على ورقة مراجعة هذا الامتحان', 'warning');
+          return;
+        }
+        this.state.reviewResultId = found.id;
+        this.state.currentView = 'review';
         this.render();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       },
@@ -563,7 +602,7 @@
             return;
           }
           const adminUser = { ...DEFAULT_ADMIN, status: 'active' };
-          sessionStorage.setItem(STORAGE_KEYS.ADMIN_PASS, password);
+          localStorage.setItem(STORAGE_KEYS.ADMIN_PASS, password);
           this.state.authError = '';
           this.state.currentUser = adminUser;
           this.state.selectedStudentIdForDrawer = null;
@@ -598,7 +637,7 @@
         this.state.selectedStudentIdForDrawer = null;
         this.state.editingStudentPasswordId = null;
         localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify({ id: user.id }));
-        this.state.currentView = 'dashboard';
+        this.state.currentView = user.role === 'admin' ? 'admin' : 'dashboard';
         Utils.toast(`أهلاً بك يا ${user.name}`, 'success');
         this.render();
       },
@@ -654,7 +693,7 @@
 
         this.state.users.push(newStudent);
         this.saveToStorage();
-        await callApiPost({ action: 'sync_public', newStudent });
+        await callApiPost({ action: 'sync_public', newStudent }, true);
 
         this.state.authError = '';
         this.state.currentUser = newStudent;
@@ -669,6 +708,8 @@
         this.state.currentUser = null;
         this.state.currentView = 'auth';
         this.state.authError = '';
+        this.state.reviewResultId = null;
+        localStorage.removeItem(STORAGE_KEYS.ADMIN_PASS);
         sessionStorage.removeItem(STORAGE_KEYS.ADMIN_PASS);
         localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
         this.render();
@@ -685,6 +726,13 @@
       },
 
       startExam(examId) {
+        if (this.hasStudentTakenExam(examId)) {
+          Utils.toast('لقد أديت هذا الامتحان مسبقاً ولا يمكن إعادته، يمكنك مراجعة أخطائك من سجل الدرجات.', 'warning');
+          const existing = this.getStudentExamResult(examId);
+          if (existing) this.openStudentReview(existing.id);
+          return;
+        }
+
         const exam = this.state.exams.find((e) => e.id === examId);
         if (!exam || !Array.isArray(exam.questions) || exam.questions.length === 0) {
           Utils.toast('هذا الامتحان غير متاح حالياً', 'warning');
@@ -733,16 +781,29 @@
         if (!exam || !user) return;
         if (this.state.examState.lastResult) return;
 
-        if (!autoSubmitted && !confirm('هل أنت متأكد من تسليم الامتحان الآن؟')) return;
+        if (this.hasStudentTakenExam(exam.id)) {
+          Utils.toast('تم تسجيل محاولتك لهذا الامتحان مسبقاً ولا يمكن إعادة تسليمه.', 'warning');
+          return;
+        }
+
+        if (!autoSubmitted && !confirm('هل أنت متأكد من تسليم الامتحان الآن؟ لن تتمكن من إعادة الامتحان بعد التسليم.')) return;
 
         this.clearExamTimer();
 
         let score = 0;
         const total = exam.questions.length;
-        exam.questions.forEach((q, idx) => {
-          if (Number(this.state.examState.answers[idx]) === Number(q.correctIndex)) {
-            score += 1;
-          }
+        const details = exam.questions.map((q, idx) => {
+          const chosenIndex = this.state.examState.answers[idx];
+          const isAnswered = chosenIndex !== undefined && chosenIndex !== null;
+          const isCorrect = isAnswered && Number(chosenIndex) === Number(q.correctIndex);
+          if (isCorrect) score += 1;
+          return {
+            q: q.q,
+            options: q.options,
+            chosenIndex: isAnswered ? Number(chosenIndex) : -1,
+            correctIndex: Number(q.correctIndex),
+            isCorrect
+          };
         });
 
         const percentage = total > 0 ? Math.round((score / total) * 100) : 0;
@@ -759,14 +820,15 @@
           total,
           percentage,
           date: new Date().toLocaleDateString('ar-EG'),
-          adminNote: ''
+          adminNote: '',
+          details
         };
 
         this.state.results.unshift(record);
         this.saveToStorage();
         this.state.examState.lastResult = { ...record, autoSubmitted };
         this.render();
-        await callApiPost({ action: 'sync_public', newResult: record });
+        await callApiPost({ action: 'sync_public', newResult: record }, true);
       },
 
       setAdminTab(tab) {
@@ -805,7 +867,8 @@
           r.adminNote || ''
         ]);
 
-        const csvContent = '\uFEFF' + [headers, ...rows].map((row) => row.map(escapeCsv).join(',')).join('\n');
+        const csvContent = '﻿' + [headers, ...rows].map((row) => row.map(escapeCsv).join(',')).join('
+');
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -1174,6 +1237,33 @@
         Utils.toast('تم حفظ الملاحظة', 'success');
       },
 
+      renderExamPaperHTML(r) {
+        if (!Array.isArray(r.details) || r.details.length === 0) {
+          return `<p class="text-[11px] text-slate-400 mt-1.5">تم تسجيل هذه النتيجة قبل تفعيل حفظ تفاصيل الأسئلة.</p>`;
+        }
+        return `
+          <div class="mt-2.5 space-y-2 border-t border-slate-100 pt-2.5">
+            ${r.details.map((d, i) => `
+              <div class="p-2.5 rounded-lg ${d.isCorrect ? 'bg-emerald-50/70 border border-emerald-200' : 'bg-rose-50/70 border border-rose-200'}">
+                <div class="font-bold text-slate-800 text-xs">س${i + 1}: ${Utils.escape(d.q)}</div>
+                <div class="mt-1 text-[11px]">
+                  <span>إجابة الطالب: </span>
+                  <strong class="${d.isCorrect ? 'text-emerald-700' : 'text-rose-700'}">
+                    ${d.chosenIndex >= 0 ? Utils.escape((d.options && d.options[d.chosenIndex]) || '-') : 'لم يجب'}
+                  </strong>
+                </div>
+                ${!d.isCorrect ? `
+                  <div class="text-[11px] text-emerald-700 mt-0.5">
+                    <span>الإجابة الصحيحة: </span>
+                    <strong>${Utils.escape((d.options && d.options[d.correctIndex]) || '-')}</strong>
+                  </div>
+                ` : ''}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      },
+
       renderSubjectFilterBar(selectedId, handlerName) {
         return `
           <div class="flex flex-wrap gap-2 mb-6">
@@ -1215,7 +1305,7 @@
             <span>${Utils.escape(user.name)}</span>
             <span class="text-slate-400" dir="ltr">${Utils.escape(user.phone)}</span>
           </div>
-          ${this.state.currentView === 'exam' ? `
+          ${(this.state.currentView === 'exam' || this.state.currentView === 'review') ? `
             <button type="button" onclick="app.navigate('dashboard')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
               الرئيسية
             </button>
@@ -1364,7 +1454,7 @@
               <button type="button" onclick="app.setStudentTab('results')"
                 class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 ${tab === 'results' ? 'bg-emerald-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100'}">
                 <i class="fa-solid fa-award"></i>
-                درجاتي وسجل المحاولات (${myResults.length})
+                درجاتي ومراجعة الأخطاء (${myResults.length})
               </button>
             </div>
 
@@ -1421,7 +1511,7 @@
                     <div>
                       <div class="flex items-center justify-between gap-2 mb-3">
                         ${Utils.getSubjectBadgeHTML(ex.subjectId)}
-                        ${prevRes ? `<span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full ${prevRes.percentage >= 50 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">آخر درجة: ${prevRes.percentage}%</span>` : ''}
+                        ${prevRes ? `<span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full ${prevRes.percentage >= 50 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">تم الحل • ${prevRes.percentage}%</span>` : ''}
                       </div>
                       <h3 class="font-extrabold text-slate-900 text-base mb-2">${Utils.escape(ex.title)}</h3>
                       <p class="text-xs text-slate-500 mb-4 leading-relaxed">${Utils.escape(ex.description || 'نموذج اختبار شامل على المنهج.')}</p>
@@ -1430,11 +1520,24 @@
                         <span><i class="fa-solid fa-list-ol text-indigo-600 ml-1"></i>${ex.questions.length} أسئلة</span>
                       </div>
                     </div>
-                    <button type="button" onclick="app.startExam('${Utils.escape(ex.id)}')"
-                      class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs sm:text-sm transition shadow-sm flex items-center justify-center gap-2">
-                      <i class="fa-solid fa-play"></i>
-                      ${prevRes ? 'إعادة أداء الامتحان' : 'بدء الامتحان الآن'}
-                    </button>
+                    ${prevRes ? `
+                      <div class="space-y-2">
+                        <button type="button" onclick="app.openStudentReview('${Utils.escape(prevRes.id)}')"
+                          class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs sm:text-sm transition shadow-sm flex items-center justify-center gap-2">
+                          <i class="fa-solid fa-magnifying-glass-chart"></i>
+                          مراجعة إجاباتي وأخطائي
+                        </button>
+                        <div class="w-full py-2 bg-slate-100 text-slate-500 font-bold rounded-xl text-xs text-center border border-slate-200">
+                          تم أداء الامتحان (غير قابل للإعادة)
+                        </div>
+                      </div>
+                    ` : `
+                      <button type="button" onclick="app.startExam('${Utils.escape(ex.id)}')"
+                        class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs sm:text-sm transition shadow-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-play"></i>
+                        بدء الامتحان الآن
+                      </button>
+                    `}
                   </div>`;
                 }).join('')}
               </div>
@@ -1443,7 +1546,7 @@
             ${tab === 'results' ? `
               <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="p-5 border-b border-slate-100">
-                  <h3 class="font-extrabold text-base text-slate-900">سجل درجاتي في الامتحانات</h3>
+                  <h3 class="font-extrabold text-base text-slate-900">سجل درجاتي ومراجعة الأخطاء</h3>
                 </div>
                 <div class="overflow-x-auto">
                   <table class="w-full text-right border-collapse">
@@ -1454,11 +1557,12 @@
                         <th class="py-3.5 px-4">الدرجة</th>
                         <th class="py-3.5 px-4">النسبة</th>
                         <th class="py-3.5 px-4">التاريخ</th>
+                        <th class="py-3.5 px-4">مراجعة الحل</th>
                       </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 text-sm">
                       ${myResults.length === 0 ? `
-                        <tr><td colspan="5" class="py-8 text-center text-slate-400">لم تقم بأداء أي امتحان بعد.</td></tr>
+                        <tr><td colspan="6" class="py-8 text-center text-slate-400">لم تقم بأداء أي امتحان بعد.</td></tr>
                       ` : myResults.map((r) => `
                         <tr class="hover:bg-slate-50">
                           <td class="py-3.5 px-4">${Utils.getSubjectBadgeHTML(r.subjectId)}</td>
@@ -1468,6 +1572,13 @@
                             <span class="px-2.5 py-1 rounded-full text-xs font-bold ${r.percentage >= 50 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${r.percentage}%</span>
                           </td>
                           <td class="py-3.5 px-4 text-xs text-slate-400">${Utils.escape(r.date)}</td>
+                          <td class="py-3.5 px-4">
+                            <button type="button" onclick="app.openStudentReview('${Utils.escape(r.id)}')"
+                              class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold inline-flex items-center gap-1.5">
+                              <i class="fa-solid fa-eye"></i>
+                              مراجعة الأخطاء
+                            </button>
+                          </td>
                         </tr>
                       `).join('')}
                     </tbody>
@@ -1475,6 +1586,93 @@
                 </div>
               </div>
             ` : ''}
+          </div>`;
+        },
+
+        review() {
+          const user = app.state.currentUser;
+          const resRecord = app.state.results.find(
+            (r) => r.id === app.state.reviewResultId && (!user || r.userId === user.id)
+          );
+
+          if (!resRecord) {
+            return `<div class="max-w-4xl mx-auto p-8 text-center">
+              <p class="text-slate-500 mb-4">لا توجد ورقة مراجعة متاحة لهذه المحاولة.</p>
+              <button type="button" onclick="app.navigate('dashboard')" class="px-5 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-bold">العودة للوحة الطالب</button>
+            </div>`;
+          }
+
+          const hasDetails = Array.isArray(resRecord.details) && resRecord.details.length > 0;
+          const wrongCount = hasDetails ? resRecord.details.filter((d) => !d.isCorrect).length : 0;
+
+          return `
+          <div class="max-w-4xl mx-auto px-4 sm:px-6 py-8 w-full fade-in">
+            <button type="button" onclick="app.navigate('dashboard')" class="mb-5 inline-flex items-center gap-2 text-sm font-bold text-slate-600 hover:text-indigo-600 transition">
+              <i class="fa-solid fa-arrow-right"></i>
+              العودة إلى لوحة الطالب
+            </button>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mb-6">
+              <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  ${Utils.getSubjectBadgeHTML(resRecord.subjectId)}
+                  <h1 class="text-xl font-extrabold text-slate-900 mt-1.5">مراجعة امتحان: ${Utils.escape(resRecord.examTitle)}</h1>
+                  <p class="text-xs text-slate-500 mt-1">تاريخ الأداء: ${Utils.escape(resRecord.date)} • إعادة الامتحان غير متاحة بعد التسليم</p>
+                </div>
+                <div class="text-left bg-slate-50 border border-slate-200 px-4 py-3 rounded-2xl">
+                  <div class="text-2xl font-extrabold ${resRecord.percentage >= 50 ? 'text-emerald-700' : 'text-rose-700'}">${resRecord.percentage}%</div>
+                  <div class="text-xs font-bold text-slate-600">الدرجة: ${resRecord.score} من ${resRecord.total}</div>
+                  ${hasDetails ? `<div class="text-[11px] font-bold text-rose-600 mt-0.5">عدد الأخطاء: ${wrongCount}</div>` : ''}
+                </div>
+              </div>
+            </div>
+
+            ${!hasDetails ? `
+              <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">
+                تفاصيل الأسئلة غير متوفرة لهذه المحاولة القديمة.
+              </div>
+            ` : `
+              <div class="space-y-4">
+                ${resRecord.details.map((d, idx) => `
+                  <div class="bg-white rounded-2xl border p-5 shadow-sm ${d.isCorrect ? 'border-emerald-200' : 'border-rose-200'}">
+                    <div class="flex items-start justify-between gap-3 mb-3">
+                      <h3 class="font-bold text-slate-900 text-sm sm:text-base">س${idx + 1}: ${Utils.escape(d.q)}</h3>
+                      <span class="shrink-0 text-xs font-extrabold px-2.5 py-1 rounded-full ${d.isCorrect ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                        ${d.isCorrect ? 'إجابة صحيحة' : 'إجابة خاطئة'}
+                      </span>
+                    </div>
+
+                    <div class="space-y-2">
+                      ${(d.options || []).map((opt, oIdx) => {
+                        const isChosen = Number(d.chosenIndex) === oIdx;
+                        const isRight = Number(d.correctIndex) === oIdx;
+                        let boxClass = 'border-slate-200 bg-slate-50/50 text-slate-700';
+                        let tagHTML = '';
+
+                        if (isRight) {
+                          boxClass = 'border-emerald-400 bg-emerald-50 text-emerald-900 font-bold';
+                          tagHTML = `<span class="text-[11px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">الإجابة الصحيحة</span>`;
+                        } else if (isChosen && !isRight) {
+                          boxClass = 'border-rose-400 bg-rose-50 text-rose-900 font-bold';
+                          tagHTML = `<span class="text-[11px] font-extrabold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full">اختيارك (خطأ)</span>`;
+                        }
+
+                        return `
+                          <div class="flex items-center justify-between gap-2 p-3 rounded-xl border text-xs sm:text-sm ${boxClass}">
+                            <span>${Utils.escape(opt)}</span>
+                            ${tagHTML}
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+
+                    ${d.chosenIndex < 0 ? `
+                      <p class="text-xs font-bold text-rose-600 mt-2">لم تقم باختيار إجابة لهذا السؤال.</p>
+                    ` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            `}
           </div>`;
         },
 
@@ -1578,10 +1776,16 @@
                   ${lastRes.autoSubmitted ? 'تم التسليم تلقائياً لانتهاء الوقت' : lastRes.percentage >= 50 ? 'ناجح' : 'يحتاج مراجعة'}
                 </span>
                 <div class="text-4xl font-extrabold text-slate-900 mb-2">${lastRes.percentage}%</div>
-                <p class="text-sm text-slate-600 mb-6">درجتك: ${lastRes.score} من ${lastRes.total}</p>
-                <button type="button" onclick="app.navigate('dashboard')" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm transition">
-                  العودة إلى لوحة الطالب
-                </button>
+                <p class="text-sm text-slate-600 mb-6">درجتك: ${lastRes.score} من ${lastRes.total} • لا يمكن إعادة هذا الامتحان</p>
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                  <button type="button" onclick="app.openStudentReview('${Utils.escape(lastRes.id)}')" class="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm transition inline-flex items-center gap-2">
+                    <i class="fa-solid fa-magnifying-glass-chart"></i>
+                    مراجعة إجاباتي وأخطائي
+                  </button>
+                  <button type="button" onclick="app.navigate('dashboard')" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm transition">
+                    العودة إلى لوحة الطالب
+                  </button>
+                </div>
               </div>
             ` : `
               <div class="space-y-4">
@@ -1901,14 +2105,17 @@
                       </div>
                     </div>
 
-                    <h4 class="text-xs font-extrabold text-slate-700 mb-2">سجل امتحانات الطالب</h4>
-                    <div class="space-y-1.5">
+                    <h4 class="text-xs font-extrabold text-slate-700 mb-2">سجل امتحانات الطالب وورقة الحل</h4>
+                    <div class="space-y-2.5">
                       ${app.state.results.filter((r) => r.userId === drawerStudent.id).length === 0
                         ? `<p class="text-xs text-slate-400">لا توجد امتحانات محلولة لهذا الطالب.</p>`
                         : app.state.results.filter((r) => r.userId === drawerStudent.id).map((r) => `
-                          <div class="flex items-center justify-between text-xs bg-white p-2.5 rounded-xl border border-slate-200">
-                            <span class="font-bold">${Utils.escape(r.examTitle)} (${Utils.escape(Utils.getSubject(r.subjectId).name)})</span>
-                            <span class="font-extrabold text-indigo-600">${r.percentage}% (${r.score}/${r.total})</span>
+                          <div class="text-xs bg-white p-3 rounded-xl border border-slate-200">
+                            <div class="flex items-center justify-between">
+                              <span class="font-bold">${Utils.escape(r.examTitle)} (${Utils.escape(Utils.getSubject(r.subjectId).name)})</span>
+                              <span class="font-extrabold text-indigo-600">${r.percentage}% (${r.score}/${r.total})</span>
+                            </div>
+                            ${app.renderExamPaperHTML(r)}
                           </div>
                         `).join('')
                       }
@@ -2093,7 +2300,7 @@
               <div class="max-w-xl bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
                 <h2 class="font-extrabold text-base text-slate-900 mb-3">بيانات حساب الإدارة</h2>
                 <p class="text-xs text-slate-500 leading-relaxed">
-                  يتم التحقق من بيانات دخول الأدمن (<span class="font-mono" dir="ltr">01000000000</span>) ومزامنة الامتحانات والفيديوهات والنتائج عبر Google Apps Script و Google Sheets.
+                  يتم التحقق من بيانات دخول الأدمن (<span class="font-mono" dir="ltr">01000000000</span>) ومزامنة الامتحانات والفيديوهات والنتائج وورقة حل الطلاب عبر Google Apps Script و Google Sheets.
                 </p>
               </div>
             ` : ''}
