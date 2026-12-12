@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
@@ -876,8 +876,7 @@
           r.adminNote || ''
         ]);
 
-        const csvContent = '﻿' + [headers, ...rows].map((row) => row.map(escapeCsv).join(',')).join('
-');
+        const csvContent = '﻿' + [headers, ...rows].map((row) => row.map(escapeCsv).join(',')).join('\n');
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
