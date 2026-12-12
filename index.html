@@ -246,8 +246,7 @@
 
           if (!qText) {
             const firstOpt = optEls[0];
-            const rawLines = block.textContent.split('
-').map((l) => l.trim()).filter(Boolean);
+            const rawLines = block.textContent.split('\\n').map((l) => l.trim()).filter(Boolean);
             const optSet = new Set(optEls.map((o) => o.textContent.trim()));
             qText = rawLines.find((l) => !optSet.has(l) && (!firstOpt || !firstOpt.textContent.includes(l))) || '';
           }
@@ -397,11 +396,16 @@
       },
 
       async init() {
-        this.loadFromStorage();
-        this.seedIfEmpty();
-        this.restoreSession();
-        if (this.state.draftQuestions.length === 0) {
-          this.addDraftQuestion(false);
+        try {
+          this.loadFromStorage();
+          this.seedIfEmpty();
+          this.restoreSession();
+          if (!Array.isArray(this.state.draftQuestions) || this.state.draftQuestions.length === 0) {
+            this.state.draftQuestions = [{ q: '', options: ['', '', '', ''], correctIndex: 0 }];
+          }
+        } catch (err) {
+          console.error('Init error:', err);
+          this.state.currentView = 'auth';
         }
         this.render();
         await this.syncFromCloud(false);
@@ -411,9 +415,14 @@
         this.state.isSyncing = true;
         this.renderNavbar();
         try {
-          const res = await fetch(`${API_URL}?t=${Date.now()}`);
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 5000);
+          const res = await fetch(`${API_URL}?t=${Date.now()}`, { signal: controller.signal });
+          clearTimeout(timeoutId);
           if (res.ok) {
-            const data = await res.json();
+            const text = await res.text();
+            let data = null;
+            try { data = JSON.parse(text); } catch { data = null; }
             if (data && data.ok) {
               if (Array.isArray(data.users) && data.users.length > 0) this.state.users = data.users;
               if (Array.isArray(data.videos)) this.state.videos = data.videos;
@@ -424,7 +433,7 @@
             }
           }
         } catch {
-          if (showNotification) Utils.toast('تعذر الاتصال بالسحابة حالياً', 'warning');
+          if (showNotification) Utils.toast('تعذر الاتصال بالسحابة حالياً، يتم عرض البيانات المحلية', 'warning');
         } finally {
           this.state.isSyncing = false;
           this.render();
@@ -2309,11 +2318,20 @@
       },
 
       render() {
-        this.renderNavbar();
         const root = document.getElementById('appRoot');
         if (!root) return;
-        const viewFn = this.views[this.state.currentView] || this.views.auth;
-        root.innerHTML = viewFn();
+        try {
+          this.renderNavbar();
+          const viewFn = this.views[this.state.currentView] || this.views.auth;
+          root.innerHTML = viewFn();
+        } catch (err) {
+          console.error('Render error:', err);
+          root.innerHTML = `
+            <div class="max-w-xl mx-auto my-12 p-6 bg-white rounded-2xl border border-rose-200 text-center">
+              <p class="text-sm font-bold text-rose-700 mb-3">حدث خطأ أثناء عرض الصفحة</p>
+              <button type="button" onclick="location.reload()" class="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold">إعادة تحميل الصفحة</button>
+            </div>`;
+        }
       }
     };
 
