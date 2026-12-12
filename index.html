@@ -23,10 +23,8 @@
 </head>
 <body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
 
-  <!-- Toast Container -->
   <div id="toastContainer" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 max-w-sm"></div>
 
-  <!-- Navbar -->
   <header class="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
       <div class="flex items-center gap-3">
@@ -40,12 +38,10 @@
           </div>
         </button>
       </div>
-
       <div id="navActions" class="flex items-center gap-2 sm:gap-3"></div>
     </div>
   </header>
 
-  <!-- Main App Container -->
   <div id="appRoot" class="flex-grow flex flex-col"></div>
 
   <script>
@@ -54,7 +50,8 @@
       VIDEOS: 'tafawuq_videos_v2',
       EXAMS: 'tafawuq_exams_v2',
       RESULTS: 'tafawuq_results_phone_v1',
-      CURRENT_USER: 'tafawuq_session_phone_v1'
+      CURRENT_USER: 'tafawuq_session_phone_v1',
+      ADMIN_PASS: 'tafawuq_admin_session_pass_v1'
     };
 
     const SUBJECTS = [
@@ -67,7 +64,7 @@
       { id: 'science_en', name: 'Science', icon: 'fa-atom', color: 'teal' }
     ];
 
-    const ADMIN_AUTH_URL = 'https://script.google.com/macros/s/AKfycbzCwSwMZBhkwxZJ2tu_tWRjlvXapNMLaT4GOfICiAfMFMpF7HYFn4afGzSgWXQ2idTNmg/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzCwSwMZBhkwxZJ2tu_tWRjlvXapNMLaT4GOfICiAfMFMpF7HYFn4afGzSgWXQ2idTNmg/exec';
 
     const DEFAULT_ADMIN = {
       id: 'admin-owner',
@@ -78,18 +75,17 @@
       gradeLevel: 'الإدارة'
     };
 
-    async function verifyAdminRemote(phone, password) {
+    async function callApiPost(payload) {
       try {
-        const res = await fetch(ADMIN_AUTH_URL, {
+        const res = await fetch(API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ phone, password })
+          body: JSON.stringify(payload)
         });
-        if (!res.ok) return false;
-        const data = await res.json();
-        return Boolean(data && data.ok === true);
+        if (!res.ok) return { ok: false };
+        return await res.json();
       } catch {
-        return false;
+        return { ok: false };
       }
     }
 
@@ -142,9 +138,7 @@
 
       getVideoThumbnail(video) {
         const ytId = video.youtubeId || this.extractYouTubeId(video.videoUrl || '');
-        if (ytId) {
-          return `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
-        }
+        if (ytId) return `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
         return 'https://placehold.co/640x360/0f172a/ffffff?text=%D9%81%D9%8A%D8%AF%D9%8A%D9%88+%D8%AA%D8%B9%D9%84%D9%8A%D9%85%D9%8A';
       },
 
@@ -176,9 +170,7 @@
       extractQuestionsFromScripts(doc, rawHtml) {
         const scriptTexts = [];
         doc.querySelectorAll('script').forEach((sc) => {
-          if (sc.textContent && sc.textContent.trim()) {
-            scriptTexts.push(sc.textContent);
-          }
+          if (sc.textContent && sc.textContent.trim()) scriptTexts.push(sc.textContent);
         });
         if (!scriptTexts.length && rawHtml) {
           const matches = String(rawHtml).match(/<script\b[^>]*>([\s\S]*?)<\/script>/gi) || [];
@@ -209,9 +201,7 @@
                   .filter(Boolean);
                 if (normalized.length > 0) return normalized;
               }
-            } catch {
-              // ignore malformed array literal and continue
-            }
+            } catch {}
           }
         }
         return [];
@@ -224,50 +214,29 @@
         const parser = new DOMParser();
         const doc = parser.parseFromString(trimmed, 'text/html');
 
-        // 0) Extract from JS QUESTIONS array inside <script> if present
         const scriptQuestions = this.extractQuestionsFromScripts(doc, trimmed);
-        if (scriptQuestions.length > 0) {
-          return scriptQuestions;
-        }
+        if (scriptQuestions.length > 0) return scriptQuestions;
 
         const extracted = [];
-
-        // 1) Look for explicit question blocks via common selectors or data attributes
-        const blockSelectors = [
-          '[data-question]',
-          '.question',
-          '.question-card',
-          '.question-box',
-          '.quiz-question',
-          '.mcq-item'
-        ];
+        const blockSelectors = ['[data-question]', '.question', '.question-card', '.question-box', '.quiz-question', '.mcq-item'];
         let blocks = Array.from(doc.querySelectorAll(blockSelectors.join(',')));
         blocks = blocks.filter((el) => !blocks.some((other) => other !== el && other.contains(el)));
 
         const buildQuestionFromBlock = (block) => {
-          const qNode = block.querySelector(
-            '[data-question-text], .question-text, .q-title, .question-title, h1, h2, h3, h4, p, legend'
-          );
+          const qNode = block.querySelector('[data-question-text], .question-text, .q-title, .question-title, h1, h2, h3, h4, p, legend');
           let qText = qNode ? qNode.textContent.trim() : '';
 
-          let optEls = Array.from(
-            block.querySelectorAll('[data-option], .option, .choice, .answer-option, label, li')
-          );
+          let optEls = Array.from(block.querySelectorAll('[data-option], .option, .choice, .answer-option, label, li'));
           optEls = optEls.filter((el) => !optEls.some((other) => other !== el && other.contains(el)));
 
           if (optEls.length < 2) {
             const radios = Array.from(block.querySelectorAll('input[type="radio"], input[type="checkbox"]'));
-            if (radios.length >= 2) {
-              optEls = radios.map((r) => r.parentElement || r);
-            }
+            if (radios.length >= 2) optEls = radios.map((r) => r.parentElement || r);
           }
 
           if (!qText) {
             const firstOpt = optEls[0];
-            const rawLines = block.textContent
-              .split('\n')
-              .map((l) => l.trim())
-              .filter(Boolean);
+            const rawLines = block.textContent.split('\n').map((l) => l.trim()).filter(Boolean);
             const optSet = new Set(optEls.map((o) => o.textContent.trim()));
             qText = rawLines.find((l) => !optSet.has(l) && (!firstOpt || !firstOpt.textContent.includes(l))) || '';
           }
@@ -278,16 +247,11 @@
           let correctIndex = 0;
           const options = optEls.slice(0, 4).map((el, idx) => {
             const rawText = el.textContent.trim();
-            if (this.detectOptionCorrect(el, rawText)) {
-              correctIndex = idx;
-            }
+            if (this.detectOptionCorrect(el, rawText)) correctIndex = idx;
             return this.cleanOptionText(rawText);
           });
 
-          while (options.length < 4) {
-            options.push(`اختيار ${options.length + 1}`);
-          }
-
+          while (options.length < 4) options.push(`اختيار ${options.length + 1}`);
           if (options.filter(Boolean).length < 2) return null;
           return { q: qText, options, correctIndex };
         };
@@ -299,7 +263,6 @@
           });
         }
 
-        // 2) Fallback: group radio inputs by name attribute
         if (extracted.length === 0) {
           const allRadios = Array.from(doc.querySelectorAll('input[type="radio"]'));
           if (allRadios.length >= 2) {
@@ -334,29 +297,6 @@
               extracted.push({ q: qText || 'سؤال مستورد من HTML', options, correctIndex });
             });
           }
-        }
-
-        // 3) Fallback: list items (<ul> or <ol>) where each <li> is a question with nested list/lines
-        if (extracted.length === 0) {
-          const topLists = Array.from(doc.querySelectorAll('ol > li, ul > li')).filter(
-            (li) => !li.parentElement.closest('li')
-          );
-          topLists.forEach((li) => {
-            const nestedItems = Array.from(li.querySelectorAll('li'));
-            if (nestedItems.length >= 2) {
-              const clone = li.cloneNode(true);
-              clone.querySelectorAll('ul, ol').forEach((sub) => sub.remove());
-              const qText = clone.textContent.replace(/^\s*(?:س\s*\d*\s*[:\-–.]?|\d+\s*[\)\.\-:])\s*/i, '').trim();
-              let correctIndex = 0;
-              const options = nestedItems.slice(0, 4).map((optEl, idx) => {
-                const rawOpt = optEl.textContent.trim();
-                if (this.detectOptionCorrect(optEl, rawOpt)) correctIndex = idx;
-                return this.cleanOptionText(rawOpt);
-              });
-              while (options.length < 4) options.push(`اختيار ${options.length + 1}`);
-              if (qText) extracted.push({ q: qText, options, correctIndex });
-            }
-          });
         }
 
         return extracted;
@@ -415,6 +355,7 @@
         currentView: 'auth',
         authMode: 'login',
         authError: '',
+        isSyncing: false,
         selectedSubject: 'all',
         studentTab: 'videos',
         activeVideoId: null,
@@ -443,7 +384,7 @@
         editingStudentPasswordId: null
       },
 
-      init() {
+      async init() {
         this.loadFromStorage();
         this.seedIfEmpty();
         this.restoreSession();
@@ -451,6 +392,52 @@
           this.addDraftQuestion(false);
         }
         this.render();
+        await this.syncFromCloud(false);
+      },
+
+      async syncFromCloud(showNotification = true) {
+        this.state.isSyncing = true;
+        this.renderNavbar();
+        try {
+          const res = await fetch(`${API_URL}?t=${Date.now()}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.ok) {
+              if (Array.isArray(data.users) && data.users.length > 0) this.state.users = data.users;
+              if (Array.isArray(data.videos)) this.state.videos = data.videos;
+              if (Array.isArray(data.exams)) this.state.exams = data.exams;
+              if (Array.isArray(data.results)) this.state.results = data.results;
+              this.saveToStorage();
+              if (showNotification) Utils.toast('تم تحديث البيانات من السحابة', 'success');
+            }
+          }
+        } catch {
+          if (showNotification) Utils.toast('تعذر الاتصال بالسحابة حالياً', 'warning');
+        } finally {
+          this.state.isSyncing = false;
+          this.render();
+        }
+      },
+
+      async pushAdminStateToCloud() {
+        const adminPassword = sessionStorage.getItem(STORAGE_KEYS.ADMIN_PASS) || '';
+        if (!adminPassword) {
+          Utils.toast('يرجى إعادة تسجيل الدخول كأدمن للمزامنة السحابية', 'warning');
+          return false;
+        }
+        const res = await callApiPost({
+          action: 'admin_save',
+          adminPassword,
+          users: this.state.users,
+          videos: this.state.videos,
+          exams: this.state.exams,
+          results: this.state.results
+        });
+        if (!res || !res.ok) {
+          Utils.toast('تم الحفظ محلياً، لكن تعذر الرفع إلى Google Sheets', 'warning');
+          return false;
+        }
+        return true;
       },
 
       loadFromStorage() {
@@ -476,8 +463,6 @@
       },
 
       seedIfEmpty() {
-        let changed = false;
-
         if (!Array.isArray(this.state.users) || this.state.users.length === 0) {
           this.state.users = [
             {
@@ -489,73 +474,10 @@
               status: 'active',
               gradeLevel: 'تالتة إعدادي',
               adminNote: ''
-            },
-            {
-              id: 'std-102',
-              name: 'سارة علي محمد',
-              phone: '01198765432',
-              password: '123',
-              role: 'student',
-              status: 'active',
-              gradeLevel: 'تانية إعدادي',
-              adminNote: ''
             }
           ];
-          changed = true;
+          this.saveToStorage();
         }
-
-        if (!Array.isArray(this.state.videos) || this.state.videos.length === 0) {
-          this.state.videos = [
-            {
-              id: 'vid-1',
-              title: 'مراجعة نهائية شاملة - النحو والأساليب',
-              subjectId: 'arabic',
-              category: 'مراجعة نهائية',
-              videoUrl: 'https://www.youtube.com/watch?v=jNQXAC9IVRw',
-              youtubeId: 'jNQXAC9IVRw',
-              description: 'مراجعة مركزة لأهم القواعد النحوية وحل نماذج الامتحانات.',
-              createdAt: new Date().toISOString().slice(0, 10)
-            },
-            {
-              id: 'vid-2',
-              title: 'Final Revision - Algebra & Equations',
-              subjectId: 'math_en',
-              category: 'حل نماذج',
-              videoUrl: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
-              youtubeId: 'aqz-KE-bpKQ',
-              description: 'Solving model exams and key exam ideas.',
-              createdAt: new Date().toISOString().slice(0, 10)
-            }
-          ];
-          changed = true;
-        }
-
-        if (!Array.isArray(this.state.exams) || this.state.exams.length === 0) {
-          this.state.exams = [
-            {
-              id: 'exam-1',
-              title: 'نموذج امتحان شامل - العلوم',
-              subjectId: 'science_ar',
-              description: 'اختبار شامل لقياس الفهم وتطبيقات المنهج.',
-              durationMinutes: 15,
-              questions: [
-                {
-                  q: 'وحدة قياس القوة في النظام الدولي هي:',
-                  options: ['الجول', 'النيوتن', 'الأوم', 'الفولت'],
-                  correctIndex: 1
-                },
-                {
-                  q: 'أي مما يلي يُعد من مصادر الطاقة المتجددة؟',
-                  options: ['الفحم', 'البترول', 'الطاقة الشمسية', 'الغاز الطبيعي'],
-                  correctIndex: 2
-                }
-              ]
-            }
-          ];
-          changed = true;
-        }
-
-        if (changed) this.saveToStorage();
       },
 
       restoreSession() {
@@ -634,13 +556,14 @@
         }
 
         if (phone === Utils.normalizePhone(DEFAULT_ADMIN.phone)) {
-          const ok = await verifyAdminRemote(phone, password);
-          if (!ok) {
+          const res = await callApiPost({ action: 'auth', phone, password });
+          if (!res || res.ok !== true) {
             this.state.authError = 'رقم الهاتف أو كلمة المرور غير صحيحة.';
             this.render();
             return;
           }
           const adminUser = { ...DEFAULT_ADMIN, status: 'active' };
+          sessionStorage.setItem(STORAGE_KEYS.ADMIN_PASS, password);
           this.state.authError = '';
           this.state.currentUser = adminUser;
           this.state.selectedStudentIdForDrawer = null;
@@ -649,9 +572,11 @@
           this.state.currentView = 'admin';
           Utils.toast(`أهلاً بك يا ${adminUser.name}`, 'success');
           this.render();
+          await this.syncFromCloud(false);
           return;
         }
 
+        await this.syncFromCloud(false);
         const user = this.state.users.find(
           (u) => Utils.normalizePhone(u.phone) === phone && u.password === password
         );
@@ -673,12 +598,12 @@
         this.state.selectedStudentIdForDrawer = null;
         this.state.editingStudentPasswordId = null;
         localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify({ id: user.id }));
-        this.state.currentView = user.role === 'admin' ? 'admin' : 'dashboard';
+        this.state.currentView = 'dashboard';
         Utils.toast(`أهلاً بك يا ${user.name}`, 'success');
         this.render();
       },
 
-      handleRegister(e) {
+      async handleRegister(e) {
         e.preventDefault();
         const name = (document.getElementById('regName')?.value || '').trim();
         const phone = Utils.normalizePhone(document.getElementById('regPhone')?.value || '');
@@ -709,6 +634,7 @@
           return;
         }
 
+        await this.syncFromCloud(false);
         if (this.state.users.some((u) => Utils.normalizePhone(u.phone) === phone)) {
           this.state.authError = 'رقم الهاتف مسجل بالفعل على المنصة.';
           this.render();
@@ -728,6 +654,8 @@
 
         this.state.users.push(newStudent);
         this.saveToStorage();
+        await callApiPost({ action: 'sync_public', newStudent });
+
         this.state.authError = '';
         this.state.currentUser = newStudent;
         localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify({ id: newStudent.id }));
@@ -741,6 +669,7 @@
         this.state.currentUser = null;
         this.state.currentView = 'auth';
         this.state.authError = '';
+        sessionStorage.removeItem(STORAGE_KEYS.ADMIN_PASS);
         localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
         this.render();
       },
@@ -755,7 +684,6 @@
         this.render();
       },
 
-      /* Exam Engine */
       startExam(examId) {
         const exam = this.state.exams.find((e) => e.id === examId);
         if (!exam || !Array.isArray(exam.questions) || exam.questions.length === 0) {
@@ -799,7 +727,7 @@
         this.state.examState.answers[qIndex] = optIndex;
       },
 
-      submitExam(autoSubmitted = false) {
+      async submitExam(autoSubmitted = false) {
         const exam = this.state.exams.find((e) => e.id === this.state.activeExamId);
         const user = this.state.currentUser;
         if (!exam || !user) return;
@@ -838,9 +766,9 @@
         this.saveToStorage();
         this.state.examState.lastResult = { ...record, autoSubmitted };
         this.render();
+        await callApiPost({ action: 'sync_public', newResult: record });
       },
 
-      /* Admin Actions */
       setAdminTab(tab) {
         this.state.adminTab = tab;
         this.render();
@@ -890,7 +818,7 @@
         Utils.toast('تم تصدير ملف النتائج بنجاح', 'success');
       },
 
-      addVideo(e) {
+      async addVideo(e) {
         e.preventDefault();
         const title = (document.getElementById('vidTitle')?.value || '').trim();
         const subjectId = document.getElementById('vidSubject')?.value || 'arabic';
@@ -916,7 +844,8 @@
           createdAt: new Date().toISOString().slice(0, 10)
         });
         this.saveToStorage();
-        Utils.toast('تم إضافة الفيديو بنجاح', 'success');
+        const synced = await this.pushAdminStateToCloud();
+        if (synced) Utils.toast('تم نشر الفيديو وحفظه في السحابة لجميع الطلاب', 'success');
         this.state.adminTab = 'manage';
         this.render();
       },
@@ -932,7 +861,7 @@
         this.render();
       },
 
-      saveEditedVideo(e, videoId) {
+      async saveEditedVideo(e, videoId) {
         e.preventDefault();
         const title = (document.getElementById(`editVidTitle_${videoId}`)?.value || '').trim();
         const subjectId = document.getElementById(`editVidSubject_${videoId}`)?.value || 'arabic';
@@ -959,15 +888,17 @@
         };
         this.state.editingVideoId = null;
         this.saveToStorage();
-        Utils.toast('تم حفظ تعديلات الفيديو', 'success');
+        const synced = await this.pushAdminStateToCloud();
+        if (synced) Utils.toast('تم حفظ تعديلات الفيديو في السحابة', 'success');
         this.render();
       },
 
-      deleteVideo(videoId) {
+      async deleteVideo(videoId) {
         if (!confirm('هل تريد حذف هذا الفيديو؟')) return;
         this.state.videos = this.state.videos.filter((v) => v.id !== videoId);
         if (this.state.editingVideoId === videoId) this.state.editingVideoId = null;
         this.saveToStorage();
+        await this.pushAdminStateToCloud();
         Utils.toast('تم حذف الفيديو', 'info');
         this.render();
       },
@@ -1033,7 +964,7 @@
         this.render();
       },
 
-      saveExam(e) {
+      async saveExam(e) {
         e.preventDefault();
         const title = (document.getElementById('examTitle')?.value || '').trim();
         const subjectId = document.getElementById('examSubject')?.value || 'arabic';
@@ -1066,9 +997,10 @@
           questions
         });
         this.saveToStorage();
+        const synced = await this.pushAdminStateToCloud();
         this.state.draftQuestions = [{ q: '', options: ['', '', '', ''], correctIndex: 0 }];
         this.state.htmlExamSource = '';
-        Utils.toast('تم نشر الامتحان بنجاح', 'success');
+        if (synced) Utils.toast('تم نشر الامتحان في السحابة وسيظهر لجميع الطلاب', 'success');
         this.state.adminTab = 'manage';
         this.render();
       },
@@ -1125,7 +1057,7 @@
         this.render();
       },
 
-      saveEditedExam(e, examId) {
+      async saveEditedExam(e, examId) {
         e.preventDefault();
         const title = (document.getElementById(`editExamTitle_${examId}`)?.value || '').trim();
         const subjectId = document.getElementById(`editExamSubject_${examId}`)?.value || 'arabic';
@@ -1163,11 +1095,12 @@
         this.state.editingExamId = null;
         this.state.editExamQuestions = [];
         this.saveToStorage();
-        Utils.toast('تم حفظ تعديلات الامتحان', 'success');
+        const synced = await this.pushAdminStateToCloud();
+        if (synced) Utils.toast('تم حفظ تعديلات الامتحان في السحابة', 'success');
         this.render();
       },
 
-      deleteExam(examId) {
+      async deleteExam(examId) {
         if (!confirm('هل تريد حذف هذا الامتحان؟')) return;
         this.state.exams = this.state.exams.filter((ex) => ex.id !== examId);
         if (this.state.editingExamId === examId) {
@@ -1175,26 +1108,29 @@
           this.state.editExamQuestions = [];
         }
         this.saveToStorage();
+        await this.pushAdminStateToCloud();
         Utils.toast('تم حذف الامتحان', 'info');
         this.render();
       },
 
-      toggleStudentStatus(studentId) {
+      async toggleStudentStatus(studentId) {
         const st = this.state.users.find((u) => u.id === studentId);
         if (!st) return;
         st.status = st.status === 'suspended' ? 'active' : 'suspended';
         this.saveToStorage();
+        await this.pushAdminStateToCloud();
         Utils.toast(st.status === 'suspended' ? 'تم إيقاف حساب الطالب' : 'تم تفعيل حساب الطالب', 'info');
         this.render();
       },
 
-      deleteStudent(studentId) {
+      async deleteStudent(studentId) {
         if (!confirm('هل أنت متأكد من حذف حساب الطالب نهائياً؟')) return;
         this.state.users = this.state.users.filter((u) => u.id !== studentId);
         if (this.state.selectedStudentIdForDrawer === studentId) {
           this.state.selectedStudentIdForDrawer = null;
         }
         this.saveToStorage();
+        await this.pushAdminStateToCloud();
         Utils.toast('تم حذف حساب الطالب', 'info');
         this.render();
       },
@@ -1211,7 +1147,7 @@
         this.render();
       },
 
-      saveStudentPassword(studentId) {
+      async saveStudentPassword(studentId) {
         const input = document.getElementById(`newPass_${studentId}`);
         const val = (input?.value || '').trim();
         if (val.length < 4) {
@@ -1223,16 +1159,18 @@
         st.password = val;
         this.state.editingStudentPasswordId = null;
         this.saveToStorage();
+        await this.pushAdminStateToCloud();
         Utils.toast('تم تحديث كلمة مرور الطالب', 'success');
         this.render();
       },
 
-      saveStudentNote(studentId) {
+      async saveStudentNote(studentId) {
         const input = document.getElementById(`note_${studentId}`);
         const st = this.state.users.find((u) => u.id === studentId);
         if (!st || !input) return;
         st.adminNote = input.value.trim();
         this.saveToStorage();
+        await this.pushAdminStateToCloud();
         Utils.toast('تم حفظ الملاحظة', 'success');
       },
 
@@ -1260,13 +1198,18 @@
         const user = this.state.currentUser;
 
         if (!user) {
-          badge.textContent = '7 مواد دراسية';
+          badge.textContent = this.state.isSyncing ? 'جاري المزامنة...' : '7 مواد دراسية';
           actions.innerHTML = '';
           return;
         }
 
         badge.textContent = user.role === 'admin' ? 'لوحة الإدارة' : 'لوحة الطالب';
         actions.innerHTML = `
+          <button type="button" onclick="app.syncFromCloud(true)" title="تحديث البيانات"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition flex items-center gap-1">
+            <i class="fa-solid fa-rotate ${this.state.isSyncing ? 'animate-spin' : ''}"></i>
+            <span class="hidden md:inline">تحديث</span>
+          </button>
           <div class="hidden sm:flex items-center gap-2 text-xs font-bold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-xl">
             <i class="fa-solid fa-user-circle text-indigo-600 text-sm"></i>
             <span>${Utils.escape(user.name)}</span>
@@ -1845,12 +1788,8 @@
                           <div class="mt-1">${Utils.getSubjectBadgeHTML(v.subjectId)}</div>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
-                          <button type="button" onclick="app.startEditVideo('${Utils.escape(v.id)}')" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">
-                            تعديل
-                          </button>
-                          <button type="button" onclick="app.deleteVideo('${Utils.escape(v.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">
-                            حذف
-                          </button>
+                          <button type="button" onclick="app.startEditVideo('${Utils.escape(v.id)}')" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">تعديل</button>
+                          <button type="button" onclick="app.deleteVideo('${Utils.escape(v.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">حذف</button>
                         </div>
                       </div>
                     `).join('')}
@@ -1867,12 +1806,8 @@
                           <div class="mt-1 flex items-center gap-2">${Utils.getSubjectBadgeHTML(ex.subjectId)} <span class="text-xs text-slate-500">${ex.questions.length} أسئلة</span></div>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
-                          <button type="button" onclick="app.startEditExam('${Utils.escape(ex.id)}')" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">
-                            تعديل
-                          </button>
-                          <button type="button" onclick="app.deleteExam('${Utils.escape(ex.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">
-                            حذف
-                          </button>
+                          <button type="button" onclick="app.startEditExam('${Utils.escape(ex.id)}')" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">تعديل</button>
+                          <button type="button" onclick="app.deleteExam('${Utils.escape(ex.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">حذف</button>
                         </div>
                       </div>
                     `).join('')}
@@ -2158,7 +2093,7 @@
               <div class="max-w-xl bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
                 <h2 class="font-extrabold text-base text-slate-900 mb-3">بيانات حساب الإدارة</h2>
                 <p class="text-xs text-slate-500 leading-relaxed">
-                  يتم التحقق من بيانات دخول الأدمن (<span class="font-mono" dir="ltr">01000000000</span>) عن بُعد عبر رابط Google Apps Script المربوط بالمنصة دون تخزين كلمة المرور داخل كود الصفحة.
+                  يتم التحقق من بيانات دخول الأدمن (<span class="font-mono" dir="ltr">01000000000</span>) ومزامنة الامتحانات والفيديوهات والنتائج عبر Google Apps Script و Google Sheets.
                 </p>
               </div>
             ` : ''}
