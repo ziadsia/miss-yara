@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>امتحان علوم 3 إعدادي — الوحدة الأولى</title>
+  <style>
+    * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
+    body {
+      margin: 0;
+      background: #f1f5f9;
+      color: #0f172a;
+      line-height: 1.7;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #0f4c81;
+      color: #fff;
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .topbar a { color: #bae6fd; text-decoration: none; font-size: 14px; }
+    .timer {
+      background: rgba(255,255,255,0.15);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 15px;
+    }
+    .container {
+      max-width: 820px;
+      margin: 24px auto 50px;
+      padding: 0 16px;
+    }
+    .box {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.04);
+    }
+    label.input-label { display: block; font-weight: bold; margin-bottom: 6px; }
+    input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+    .q-title { font-weight: bold; margin-bottom: 10px; font-size: 16px; }
+    .option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-bottom: 6px;
+      border: 1px solid transparent;
+    }
+    .option:hover { background: #f8fafc; border-color: #cbd5e1; }
+    .submit-btn {
+      width: 100%;
+      background: #15803d;
+      color: #fff;
+      border: none;
+      padding: 14px;
+      border-radius: 10px;
+      font-size: 17px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .submit-btn:hover { background: #166534; }
+    #resultBox { display: none; }
+    .score { font-size: 22px; font-weight: bold; color: #0f4c81; margin-bottom: 10px; }
+    .review-item {
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    .correct { background: #dcfce7; border: 1px solid #86efac; color: #14532d; }
+    .wrong { background: #fee2e2; border: 1px solid #fca5a5; color: #7f1d1d; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div>
+      <a href="../index.html">← الرئيسية</a>
+      <strong> | علوم — 3 إعدادي</strong>
+    </div>
+    <div class="timer" id="timer">الوقت المتبقي: 10:00</div>
+  </div>
+
+  <div class="container">
+    <form id="examForm">
+      <div class="box">
+        <label class="input-label" for="studentName">اسم الطالب الثلاثي:</label>
+        <input type="text" id="studentName" placeholder="اكتب اسمك هنا..." required />
+      </div>
+
+      <div id="questionsContainer"></div>
+
+      <button type="submit" class="submit-btn">تسليم الامتحان وعرض النتيجة</button>
+    </form>
+
+    <div class="box" id="resultBox">
+      <div class="score" id="scoreText"></div>
+      <div id="studentSummary" style="margin-bottom: 14px; color: #475569;"></div>
+      <div id="reviewList"></div>
+    </div>
+  </div>
+
+  <script>
+    // بيانات الامتحان — عدّل الأسئلة والاختيارات والإجابات لكل ملف امتحان
+    const examData = {
+      durationMinutes: 10,
+      questions: [
+        {
+          id: "q1",
+          text: "1. حاصل ضرب سرعة الجسم المتحرك في الزمن يساوي:",
+          options: ["العجلة", "المسافة", "السرعة المتوسطة", "الزمن"],
+          answer: 1
+        },
+        {
+          id: "q2",
+          text: "2. إذا تحرك جسم في خط مستقيم بحيث يقطع مسافات متساوية في أزمنة متساوية فإن سرعته تكون:",
+          options: ["متغيرة", "منتظمة", "صفرية", "تناقصية"],
+          answer: 1
+        },
+        {
+          id: "q3",
+          text: "3. (صح أم خطأ) السرعة المتجهة كمية قياسية يلزم لتحديدها معرفة مقدارها فقط.",
+          options: ["صح", "خطأ"],
+          answer: 1
+        },
+        {
+          id: "q4",
+          text: "4. وحدة قياس العجلة في النظام الدولي هي:",
+          options: ["م / ث", "م / ث²", "كم / ساعة", "ث / م"],
+          answer: 1
+        },
+        {
+          id: "q5",
+          text: "5. عندما يبدأ جسم حركته من السكون فإن سرعته الابتدائية تساوي:",
+          options: ["صفر", "10 م/ث", "السرعة النهائية", "ضعف العجلة"],
+          answer: 0
+        }
+      ]
+    };
+
+    const questionsContainer = document.getElementById("questionsContainer");
+
+    examData.questions.forEach((q, idx) => {
+      const card = document.createElement("div");
+      card.className = "box";
+      let optionsHtml = "";
+      q.options.forEach((opt, optIdx) => {
+        optionsHtml += `
+          <label class="option">
+            <input type="radio" name="${q.id}" value="${optIdx}" />
+            <span>${opt}</span>
+          </label>
+        `;
+      });
+      card.innerHTML = `<div class="q-title">${q.text}</div>${optionsHtml}`;
+      questionsContainer.appendChild(card);
+    });
+
+    // المؤقت الزمني
+    let totalSeconds = examData.durationMinutes * 60;
+    const timerEl = document.getElementById("timer");
+    let submitted = false;
+
+    const interval = setInterval(() => {
+      if (submitted) return;
+      totalSeconds--;
+      const mins = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+      const secs = String(totalSeconds % 60).padStart(2, "0");
+      timerEl.textContent = `الوقت المتبقي: ${mins}:${secs}`;
+
+      if (totalSeconds <= 0) {
+        clearInterval(interval);
+        gradeExam(true);
+      }
+    }, 1000);
+
+    function gradeExam(autoSubmitted = false) {
+      if (submitted) return;
+      submitted = true;
+      clearInterval(interval);
+
+      const name = document.getElementById("studentName").value.trim() || "طالب غير مسمى";
+      let score = 0;
+      const reviewList = document.getElementById("reviewList");
+      reviewList.innerHTML = "";
+
+      examData.questions.forEach((q) => {
+        const chosen = document.querySelector(`input[name="${q.id}"]:checked`);
+        const chosenIdx = chosen ? Number(chosen.value) : null;
+        const isCorrect = chosenIdx === q.answer;
+        if (isCorrect) score++;
+
+        const div = document.createElement("div");
+        div.className = `review-item ${isCorrect ? "correct" : "wrong"}`;
+        const chosenText = chosenIdx !== null ? q.options[chosenIdx] : "لم يتم الاختيار";
+        div.innerHTML = `
+          <div><strong>${q.text}</strong></div>
+          <div>إجابتك: ${chosenText} | الإجابة الصحيحة: <strong>${q.options[q.answer]}</strong></div>
+        `;
+        reviewList.appendChild(div);
+      });
+
+      document.getElementById("examForm").style.display = "none";
+      const resultBox = document.getElementById("resultBox");
+      resultBox.style.display = "block";
+      document.getElementById("scoreText").textContent = `درجتك: ${score} من ${examData.questions.length}`;
+      document.getElementById("studentSummary").textContent =
+        `الطالب: ${name}${autoSubmitted ? " (تم التسليم تلقائياً لانتهاء الوقت)" : ""}`;
+    }
+
+    document.getElementById("examForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      gradeExam(false);
+    });
+  </script>
+</body>
+</html>
