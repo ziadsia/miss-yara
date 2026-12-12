@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>امتحان علوم 3 إعدادي — الوحدة الرابعة (التكاثر واستمرار النوع)</title>
+  <style>
+    * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
+    body {
+      margin: 0;
+      background: #f1f5f9;
+      color: #0f172a;
+      line-height: 1.7;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: #0f4c81;
+      color: #fff;
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+    .topbar a { color: #bae6fd; text-decoration: none; font-size: 14px; }
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .badge-pill {
+      background: rgba(255,255,255,0.16);
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+    .timer.warning { background: #dc2626; }
+    .progress-wrap {
+      width: 100%;
+      height: 5px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: #38bdf8;
+      transition: width 0.25s ease;
+    }
+    .container {
+      max-width: 860px;
+      margin: 22px auto 60px;
+      padding: 0 16px;
+    }
+    .box {
+      background: #fff;
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 5px rgba(0,0,0,0.04);
+    }
+    .exam-header h1 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      color: #0f4c81;
+    }
+    .exam-header p {
+      margin: 0;
+      font-size: 14px;
+      color: #475569;
+    }
+    label.input-label { display: block; font-weight: bold; margin-bottom: 6px; }
+    input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+    .q-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+    .q-tag {
+      font-size: 12px;
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 2px 9px;
+      border-radius: 12px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+    .q-title { font-weight: bold; font-size: 16px; margin-bottom: 10px; }
+    .option {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-bottom: 6px;
+      border: 1px solid #e2e8f0;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .option:hover { background: #f8fafc; border-color: #94a3b8; }
+    .option input { accent-color: #0f4c81; transform: scale(1.15); }
+    .submit-btn {
+      width: 100%;
+      background: #15803d;
+      color: #fff;
+      border: none;
+      padding: 15px;
+      border-radius: 10px;
+      font-size: 17px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .submit-btn:hover { background: #166534; }
+    #resultBox { display: none; }
+    .score-card {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .score { font-size: 24px; font-weight: bold; color: #0f4c81; margin-bottom: 6px; }
+    .filter-btns {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 13px;
+    }
+    .filter-btn.active {
+      background: #0f4c81;
+      color: #fff;
+      border-color: #0f4c81;
+    }
+    .review-item {
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+    .correct { background: #dcfce7; border: 1px solid #86efac; color: #14532d; }
+    .wrong { background: #fee2e2; border: 1px solid #fca5a5; color: #7f1d1d; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div>
+      <a href="../index.html">← الرئيسية</a>
+      <strong> | علوم 3 إعدادي — الوحدة الرابعة</strong>
+    </div>
+    <div class="status-group">
+      <div class="badge-pill" id="answeredCount">تم حل: 0 / 40</div>
+      <div class="badge-pill timer" id="timer">الوقت المتبقي: 20:00</div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="box exam-header">
+      <h1>اختبار شامل على الوحدة الرابعة: التكاثر واستمرار النوع</h1>
+      <p>يشمل: الانقسام الخلوي (الميتوزي والميوزي) + التكاثر اللاجنسي والجنسي • 40 سؤالاً • 20 دقيقة</p>
+    </div>
+
+    <form id="examForm">
+      <div class="box">
+        <label class="input-label" for="studentName">اسم الطالب الثلاثي:</label>
+        <input type="text" id="studentName" placeholder="اكتب اسمك بالكامل هنا..." required />
+      </div>
+
+      <div id="questionsContainer"></div>
+
+      <button type="submit" class="submit-btn">تسليم الامتحان وعرض النتيجة</button>
+    </form>
+
+    <div class="box" id="resultBox">
+      <div class="score-card">
+        <div class="score" id="scoreText"></div>
+        <div id="gradeText" style="font-weight: bold; margin-bottom: 6px;"></div>
+        <div id="studentSummary" style="color: #475569; font-size: 14px;"></div>
+      </div>
+
+      <div class="filter-btns">
+        <button type="button" class="filter-btn active" onclick="filterReview('all', this)">عرض كل الأسئلة (40)</button>
+        <button type="button" class="filter-btn" onclick="filterReview('wrong', this)">عرض الأخطاء فقط</button>
+      </div>
+
+      <div id="reviewList"></div>
+    </div>
+  </div>
+
+  <script>
+    const examData = {
+      durationMinutes: 20,
+      questions: [
+        {
+          id: "q1",
+          lesson: "الدرس 1: الانقسام الخلوي",
+          text: "1. الجزء المسؤول عن عملية الانقسام الخلوي في الخلية هو:",
+          options: ["السيتوبلازم", "النواة", "الجدار الخلوي", "الفجوة العصارية"],
+          answer: 1
+        },
+        {
+          id: "q2",
+          lesson: "الدرس 1: الانقسام الخلوي",
+          text: "2. يتركب الكروموسوم كيميائياً من حمض نووي يسمى DNA مرتبط مع:",
+          options: ["الدهون", "الكربوهيدرات", "البروتين", "الأملاح المعدنية"],
+          answer: 2
+        },
+        {
+          id: "q3",
+          lesson: "الدرس 1: الانقسام الخلوي",
+          text: "3. نقطة اتصال كروماتيدي الكروموسوم معاً تسمى:",
+          options: ["الجسم المركزي", "السنترومير", "السيتوبلازم", "النوية"],
+          answer: 1
+        },
+        {
+          id: "q4",
+          lesson: "الدرس 1: الانقسام الخلوي",
+          text: "4. تحتوي الخلايا الجسدية في الإنسان على عدد من الكروموسومات يساوي:",
+          options: ["23 كروموسوم", "46 كروموسوم", "44 كروموسوم", "92 كروموسوم"],
+          answer: 1
+        },
+        {
+          id: "q5",
+          lesson: "الدرس 1: الانقسام الخلوي",
+          text: "5. جميع الخلايا التالية تحتوي على العدد الكامل للكروموسومات (2N) ما عدا:",
+          options: ["خلايا الكبد", "خلايا الجلد", "حبوب اللقاح", "خلايا الجذر"],
+          answer: 2
+        },
+        {
+          id: "q6",
+          lesson: "الدرس 1: الانقسام الخلوي",
+          text: "6. الخلايا التي لا تنقسم مطلقاً في جسم الإنسان البالغ هي:",
+          options: ["خلايا الكبد", "خلايا الجلد", "خلايا الدم الحمراء البالغة والخلايا العصبية", "خلايا الخصية"],
+          answer: 2
+        },
+        {
+          id: "q7",
+          lesson: "الدرس 1: الانقسام الخلوي",
+          text: "7. تتضاعف المادة الوراثية في الخلية قبل بدء الانقسام الخلوي خلال:",
+          options: ["الطور التمهيدي", "الطور الاستوائي", "الطور البيني", "الطور النهائي"],
+          answer: 2
+        },
+        {
+          id: "q8",
+          lesson: "الدرس 1: الانقسام الخلوي",
+          text: "8. تختفي النوية والغشاء النووي في الانقسام الميتوزي في نهاية:",
+          options: ["الطور التمهيدي", "الطور الاستوائي", "الطور الانفصالي", "الطور البيني"],
+          answer: 0
+        },
+        {
+          id: "q9",
+          lesson: "الدرس 1: الانقسام الخلوي",
+          text: "9. تتكون خيوط المغزل في الخلية الحيوانية بواسطة:",
+          options: ["تكثف السيتوبلازم", "الجسم المركزي", "السنترومير", "الغشاء البلازمي"],
+          answer: 1
+        },
+        {
+          id: "q10",
+          lesson: "الدرس 1: الانقسام الخلوي",
+          text: "10. تتكون خيوط المغزل في الخلية النباتية من:",
+          options: ["الجسم المركزي", "تكثف السيتوبلازم عند القطبين", "السنترومير", "البلاستيدات الخضراء"],
+          answer: 1
+        },
+        {
+          id: "q11",
+          lesson: "الدرس 1: الانقسام الخلوي",
+          text: "11. تترتب الكروموسومات عند خط استواء الخلية في:",
+          options: ["الطور التمهيدي", "الطور الاستوائي", "الطور الانفصالي", "الطور النهائي"],
+          answer: 1
+        },
+        {
+          id: "q12",
+          lesson: "الدرس 1: الانقسام الخلوي",
+          text: "12. ينقسم سنترومير كل كروموسوم طولياً إلى نصفين في:",
+          options: ["الطور التمهيدي الميتوزي", "الطور الانفصالي الميتوزي", "الطور الانفصالي الأول", "الطور الاستوائي الأول"],
+          answer: 1
+        },
+        {
+          id: "q13",
+          lesson: "الدرس 1: الانقسام الخلوي",
+          text: "13. يُسمى الطور النهائي في الانقسام الميتوزي بالتغيرات العكسية لأنه عكس التغيرات الحادثة في:",
+          options: ["الطور البيني", "الطور التمهيدي", "الطور الاستوائي", "الطور الانفصالي"],
+          answer: 1
+        },
+        {
+          id: "q14",
+          lesson: "الدرس 1: الانقسام الخلوي",
+          text: "14. ينتج عن الانقسام الميتوزي لخلية جسدية واحدة:",
+          options: ["خليتان بكل منهما N", "خليتان بكل منهما 2N", "أربع خلايا بكل منها N", "أربع خلايا بكل منها 2N"],
+          answer: 1
+        },
+        {
+          id: "q15",
+          lesson: "الدرس 1: الانقسام الخلوي",
+          text: "15. يحدث الانقسام الميوزي في الإنسان والحيوان في:",
+          options: ["الكبد والبنكرياس", "الخصية والمبيض", "الجلد والعظام", "المعدة والأمعاء"],
+          answer: 1
+        },
+        {
+          id: "q16",
+          lesson: "الدرس 1: الانقسام الخلوي",
+          text: "16. يحدث الانقسام الميوزي في النباتات الزهرية في:",
+          options: ["الجذر والساق", "المتك والمبيض", "الأوراق والبتلات", "اللحاء والخشب"],
+          answer: 1
+        },
+        {
+          id: "q17",
+          lesson: "الدرس 1: الانقسام الخلوي",
+          text: "17. تتكون المجموعة الرباعية من تقارب زوجين من الكروموسومات المتماثلة في:",
+          options: ["الطور التمهيدي الأول", "الطور التمهيدي الثاني", "الطور الاستوائي الأول", "الطور التمهيدي الميتوزي"],
+          answer: 0
+        },
+        {
+          id: "q18",
+          lesson: "الدرس 1: الانقسام الخلوي",
+          text: "18. تحدث ظاهرة العبور في نهاية:",
+          options: ["الطور التمهيدي الأول", "الطور الانفصالي الأول", "الطور الاستوائي الثاني", "الطور النهائي الثاني"],
+          answer: 0
+        },
+        {
+          id: "q19",
+          lesson: "الدرس 1: الانقسام الخلوي",
+          text: "19. تكمن أهمية ظاهرة العبور في:",
+          options: ["تضاعف المادة الوراثية", "تنوع الصفات الوراثية بين أفراد النوع الواحد", "تعويض الخلايا التالفة", "ثبات عدد الكروموسومات"],
+          answer: 1
+        },
+        {
+          id: "q20",
+          lesson: "الدرس 1: الانقسام الخلوي",
+          text: "20. إذا كان عدد الكروموسومات في خلية كبد كائن حي 32 كروموسوم، فإن عددها في الحيوان المنوي له يساوي:",
+          options: ["32", "16", "64", "8"],
+          answer: 1
+        },
+        {
+          id: "q21",
+          lesson: "الدرس 1: الانقسام الخلوي",
+          text: "21. يُستخدم في تقنية الكشف عن الخلايا السرطانية وعلاجها جزيئات نانوية من:",
+          options: ["الفضة", "الذهب", "النحاس", "الحديد"],
+          answer: 1
+        },
+        {
+          id: "q22",
+          lesson: "الدرس 1: الانقسام الخلوي",
+          text: "22. (صح أم خطأ) يختزل عدد الكروموسومات إلى النصف في الطور الانفصالي الأول من الانقسام الميوزي.",
+          options: ["صح", "خطأ"],
+          answer: 0
+        },
+        {
+          id: "q23",
+          lesson: "الدرس 2: التكاثر اللاجنسي والجنسي",
+          text: "23. عملية حيوية يقوم فيها الكائن الحي بإنتاج أفراد جديدة من نفس نوعه مما يضمن استمراره وحمايته من الانقراض:",
+          options: ["التنفس", "التكاثر", "الإخراج", "النمو"],
+          answer: 1
+        },
+        {
+          id: "q24",
+          lesson: "الدرس 2: التكاثر اللاجنسي والجنسي",
+          text: "24. يعتمد التكاثر اللاجنسي على حدوث:",
+          options: ["الانقسام الميوزي", "الانقسام الميتوزي", "ظاهرة العبور", "الإخصاب"],
+          answer: 1
+        },
+        {
+          id: "q25",
+          lesson: "الدرس 2: التكاثر اللاجنسي والجنسي",
+          text: "25. الأفراد الناتجة عن التكاثر اللاجنسي تكون:",
+          options: ["مختلفة تماماً عن الفرد الأبوي", "مطابقة تماماً للفرد الأبوي", "تجمع صفات أبوين", "عقيمة دائماً"],
+          answer: 1
+        },
+        {
+          id: "q26",
+          lesson: "الدرس 2: التكاثر اللاجنسي والجنسي",
+          text: "26. تتكاثر البكتيريا واليوجلينا لاجنسياً عن طريق:",
+          options: ["التبرعم", "التجدد", "الانشطار الثنائي", "الجراثيم"],
+          answer: 2
+        },
+        {
+          id: "q27",
+          lesson: "الدرس 2: التكاثر اللاجنسي والجنسي",
+          text: "27. يختفي الفرد الأبوي تماماً عندما يتكاثر الكائن الحي عن طريق:",
+          options: ["التبرعم", "الانشطار الثنائي", "التجدد", "التكاثر الخضري"],
+          answer: 1
+        },
+        {
+          id: "q28",
+          lesson: "الدرس 2: التكاثر اللاجنسي والجنسي",
+          text: "28. من أمثلة الكائنات وحيدة الخلية التي تتكاثر بالتبرعم:",
+          options: ["الأميبا", "فطر الخميرة", "الهيدرا", "الإسفنج"],
+          answer: 1
+        },
+        {
+          id: "q29",
+          lesson: "الدرس 2: التكاثر اللاجنسي والجنسي",
+          text: "29. من أمثلة الكائنات عديدة الخلايا التي تتكاثر بالتبرعم:",
+          options: ["فطر الخميرة والبكتيريا", "الهيدرا والإسفنج", "فطر عفن الخبز", "نجم البحر"],
+          answer: 1
+        },
+        {
+          id: "q30",
+          lesson: "الدرس 2: التكاثر اللاجنسي والجنسي",
+          text: "30. يتكاثر نجم البحر لاجنسياً بالتجدد بشرط أن يحتوي الجزء المقطوع على جزء من:",
+          options: ["الذراع فقط", "القرص الوسطي", "السطح البطني فقط", "الأشواك"],
+          answer: 1
+        },
+        {
+          id: "q31",
+          lesson: "الدرس 2: التكاثر اللاجنسي والجنسي",
+          text: "31. قدرة الجزء المفقود من بعض الكائنات الحية على النمو مكوناً كائناً كاملاً مطابقاً تماماً للفرد الأبوي تسمى:",
+          options: ["التجدد", "التكاثر بالتجدد", "التبرعم", "التجرثم"],
+          answer: 1
+        },
+        {
+          id: "q32",
+          lesson: "الدرس 2: التكاثر اللاجنسي والجنسي",
+          text: "32. التكاثر بالجراثيم (الأبواغ) هو الأكثر شيوعاً في:",
+          options: ["البكتيريا والأوليات", "بعض الطحالب والفطريات مثل عفن الخبز", "الثدييات", "النباتات الزهرية"],
+          answer: 1
+        },
+        {
+          id: "q33",
+          lesson: "الدرس 2: التكاثر اللاجنسي والجنسي",
+          text: "33. تنمو الجراثيم عند سقوطها على بيئة مناسبة بالانقسام:",
+          options: ["الميوزي الأول", "الميوزي الثاني", "الميتوزي", "الاختزالي"],
+          answer: 2
+        },
+        {
+          id: "q34",
+          lesson: "الدرس 2: التكاثر اللاجنسي والجنسي",
+          text: "34. يتم التكاثر الخضري في النباتات دون الحاجة إلى:",
+          options: ["الجذور", "السيقان", "البذور", "الأوراق"],
+          answer: 2
+        },
+        {
+          id: "q35",
+          lesson: "الدرس 2: التكاثر اللاجنسي والجنسي",
+          text: "35. من طرق التكاثر الخضري الصناعي في النباتات:",
+          options: ["الدرنات", "الأبصال", "زراعة الأنسجة النباتية", "الجراثيم"],
+          answer: 2
+        },
+        {
+          id: "q36",
+          lesson: "الدرس 2: التكاثر اللاجنسي والجنسي",
+          text: "36. اندماج المشيج المذكر مع المشيج المؤنث لتكوين الزيجوت (اللاقحة) يُعرف بعملية:",
+          options: ["التلقيح", "الإخصاب", "الانشطار", "العبور"],
+          answer: 1
+        },
+        {
+          id: "q37",
+          lesson: "الدرس 2: التكاثر اللاجنسي والجنسي",
+          text: "37. يحتوي الزيجوت (اللاقحة) على عدد من الكروموسومات يساوي:",
+          options: ["نصف عدد الكروموسومات (N)", "العدد الكامل للكروموسومات (2N)", "ضعف العدد الكامل (4N)", "ربع العدد الكامل"],
+          answer: 1
+        },
+        {
+          id: "q38",
+          lesson: "الدرس 2: التكاثر اللاجنسي والجنسي",
+          text: "38. يُعتبر التكاثر الجنسي مصدراً للتغير الوراثي بسبب حدوث ظاهرة العبور أثناء تكوين الأمشاج و:",
+          options: ["الاعتماد على فرد أبوي واحد", "اشتراك فردين أبويين مختلفين في الصفات الوراثية", "حدوث الانقسام الميتوزي فقط", "اختفاء الفرد الأبوي"],
+          answer: 1
+        },
+        {
+          id: "q39",
+          lesson: "الدرس 2: التكاثر اللاجنسي والجنسي",
+          text: "39. إذا اندمج مشيج مذكر به 20 كروموسوم مع مشيج مؤنث لنفس النوع، فإن عدد الكروموسومات في خلية الزيجوت الناتجة يساوي:",
+          options: ["10 كروموسوم", "20 كروموسوم", "40 كروموسوم", "80 كروموسوم"],
+          answer: 2
+        },
+        {
+          id: "q40",
+          lesson: "الدرس 2: التكاثر اللاجنسي والجنسي",
+          text: "40. (صح أم خطأ) يتطلب التكاثر الجنسي وجود تراكيب وأجهزة متخصصة في الكائن الحي لإنتاج الأمشاج.",
+          options: ["صح", "خطأ"],
+          answer: 0
+        }
+      ]
+    };
+
+    const questionsContainer = document.getElementById("questionsContainer");
+    const totalQuestions = examData.questions.length;
+
+    examData.questions.forEach((q) => {
+      const card = document.createElement("div");
+      card.className = "box";
+      let optionsHtml = "";
+      q.options.forEach((opt, optIdx) => {
+        optionsHtml += `
+          <label class="option">
+            <input type="radio" name="${q.id}" value="${optIdx}" onchange="updateProgress()" />
+            <span>${opt}</span>
+          </label>
+        `;
+      });
+      card.innerHTML = `
+        <div class="q-header">
+          <span class="q-tag">${q.lesson}</span>
+        </div>
+        <div class="q-title">${q.text}</div>
+        ${optionsHtml}
+      `;
+      questionsContainer.appendChild(card);
+    });
+
+    function updateProgress() {
+      const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+      document.getElementById("answeredCount").textContent = `تم حل: ${answered} / ${totalQuestions}`;
+      const percent = Math.round((answered / totalQuestions) * 100);
+      document.getElementById("progressBar").style.width = `${percent}%`;
+    }
+
+    // المؤقت الزمني (20 دقيقة)
+    let totalSeconds = examData.durationMinutes * 60;
+    const timerEl = document.getElementById("timer");
+    let submitted = false;
+
+    const interval = setInterval(() => {
+      if (submitted) return;
+      totalSeconds--;
+      const mins = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+      const secs = String(totalSeconds % 60).padStart(2, "0");
+      timerEl.textContent = `الوقت المتبقي: ${mins}:${secs}`;
+
+      if (totalSeconds <= 180) {
+        timerEl.classList.add("warning");
+      }
+
+      if (totalSeconds <= 0) {
+        clearInterval(interval);
+        gradeExam(true);
+      }
+    }, 1000);
+
+    function gradeExam(autoSubmitted = false) {
+      if (submitted) return;
+      submitted = true;
+      clearInterval(interval);
+
+      const name = document.getElementById("studentName").value.trim() || "طالب غير مسمى";
+      let score = 0;
+      const reviewList = document.getElementById("reviewList");
+      reviewList.innerHTML = "";
+
+      examData.questions.forEach((q) => {
+        const chosen = document.querySelector(`input[name="${q.id}"]:checked`);
+        const chosenIdx = chosen ? Number(chosen.value) : null;
+        const isCorrect = chosenIdx === q.answer;
+        if (isCorrect) score++;
+
+        const div = document.createElement("div");
+        div.className = `review-item ${isCorrect ? "correct" : "wrong"}`;
+        div.dataset.status = isCorrect ? "correct" : "wrong";
+        const chosenText = chosenIdx !== null ? q.options[chosenIdx] : "لم يتم الاختيار";
+        div.innerHTML = `
+          <div><strong>${q.text}</strong></div>
+          <div>إجابتك: ${chosenText} | الإجابة الصحيحة: <strong>${q.options[q.answer]}</strong></div>
+        `;
+        reviewList.appendChild(div);
+      });
+
+      const percentage = Math.round((score / totalQuestions) * 100);
+      let rating = "ممتاز";
+      if (percentage < 50) rating = "يحتاج إلى مراجعة";
+      else if (percentage < 75) rating = "جيد";
+      else if (percentage < 90) rating = "جيد جداً";
+
+      document.getElementById("examForm").style.display = "none";
+      const resultBox = document.getElementById("resultBox");
+      resultBox.style.display = "block";
+      document.getElementById("scoreText").textContent = `درجتك: ${score} من ${totalQuestions} (${percentage}%)`;
+      document.getElementById("gradeText").textContent = `التقدير: ${rating}`;
+      document.getElementById("studentSummary").textContent =
+        `الطالب: ${name}${autoSubmitted ? " (تم التسليم تلقائياً لانتهاء الوقت)" : ""}`;
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function filterReview(type, btn) {
+      document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+
+      document.querySelectorAll(".review-item").forEach((item) => {
+        if (type === "all" || item.dataset.status === "wrong") {
+          item.style.display = "block";
+        } else {
+          item.style.display = "none";
+        }
+      });
+    }
+
+    document.getElementById("examForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      gradeExam(false);
+    });
+  </script>
+</body>
+</html>
