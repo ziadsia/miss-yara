@@ -1,4 +1,3 @@
-
 export const grades = [
   {
     stage: "المرحلة الابتدائية",
