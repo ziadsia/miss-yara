@@ -1,0 +1,17 @@
+
+{
+  "name": "al-tafawoq-functions",
+  "description": "الخدمات الخلفية لمنصة التفوق التعليمية",
+  "private": true,
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "lint": "echo \"No lint configured\""
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.2",
+    "firebase-functions": "^6.2.0"
+  }
+}
